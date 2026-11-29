@@ -10,8 +10,7 @@ import { SelectLocation } from './SelectLocation'
 import { COOKIES } from '~/constants'
 
 export const generateMetadata = async () => {
-  const t = await getTranslations('select-location')
-  const tShared = await getTranslations('shared')
+  const [t, tShared] = await Promise.all([getTranslations('select-location'), getTranslations('shared')])
 
   return {
     title: `${t('title')} - ${tShared('organisation-name')}`,
@@ -20,10 +19,8 @@ export const generateMetadata = async () => {
 
 const MAX_ASSETS_FALLBACK = 3
 
-const getAssetConfig = async (data?: MeldingOutput) => {
+const getAssetConfig = (data: MeldingOutput | undefined, fallbackNames: { plural: string; singular: string }) => {
   const args = data?.classification?.asset_type?.arguments
-
-  const t = await getTranslations('select-location.notifications.too-many-assets')
 
   return {
     icon: {
@@ -33,8 +30,8 @@ const getAssetConfig = async (data?: MeldingOutput) => {
     label: args?.label as string | undefined,
     maxCount: data?.classification?.asset_type?.max_assets ?? MAX_ASSETS_FALLBACK,
     names: {
-      plural: (args?.plural as string | undefined) ?? t('fallback-asset-names.plural'),
-      singular: (args?.singular as string | undefined) ?? t('fallback-asset-names.singular'),
+      plural: (args?.plural as string | undefined) ?? fallbackNames.plural,
+      singular: (args?.singular as string | undefined) ?? fallbackNames.singular,
     },
     wfsQuery: {
       assetTypeId: data?.classification?.asset_type?.id,
@@ -66,6 +63,7 @@ const fetchMeldingAssets = async (meldingId: number, token: string, assetTypeId:
 
 export default async () => {
   const cookieStore = await cookies()
+  const t = await getTranslations('select-location')
   // We check for the existence of these cookies in our proxy, so non-null assertion is safe here.
   const meldingId = parseInt(cookieStore.get(COOKIES.ID)!.value, 10)
   const token = cookieStore.get(COOKIES.TOKEN)!.value
@@ -82,7 +80,10 @@ export default async () => {
   }
 
   const assetTypeId = data?.classification?.asset_type?.id
-  const assetConfig = await getAssetConfig(data)
+  const assetConfig = getAssetConfig(data, {
+    plural: t('fallback-asset-names.plural'),
+    singular: t('fallback-asset-names.singular'),
+  })
   const {
     wfsQuery: { typeNames },
   } = assetConfig

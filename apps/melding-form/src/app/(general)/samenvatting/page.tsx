@@ -16,19 +16,20 @@ import { clientEnv } from '~/env/client'
 
 export default async () => {
   const cookieStore = await cookies()
+  const t = await getTranslations('summary')
   // We check for the existence of these cookies in our proxy, so non-null assertion is safe here.
   const meldingId = cookieStore.get(COOKIES.ID)!.value
   const token = cookieStore.get(COOKIES.TOKEN)!.value
 
-  const t = await getTranslations('summary')
-
   const meldingData = await getMeldingData(meldingId, token)
   const { classification, created_at, email, phone, public_id, text } = meldingData
 
-  const primaryForm = await getPrimaryFormSummary(text)
-  const attachments = await getAttachmentsSummary(t('attachments-label'), meldingId, token)
-  const additionalQuestions = await getAdditionalQuestionsSummary(meldingId, token, classification?.id)
-  const { assets, meta } = await getMeldingAssets(meldingId, token, classification)
+  const [primaryForm, attachments, additionalQuestions, { assets, meta }] = await Promise.all([
+    getPrimaryFormSummary(text),
+    getAttachmentsSummary(t('attachments-label'), meldingId, token),
+    getAdditionalQuestionsSummary(meldingId, token, classification?.id),
+    getMeldingAssets(meldingId, token, classification),
+  ])
 
   const location = getLocationSummary(t, meldingData)
   const contact = getContactSummary(t('contact-label'), email, phone)

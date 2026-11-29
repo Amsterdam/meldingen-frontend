@@ -11,7 +11,10 @@ import { COOKIES } from '~/constants'
 export const dynamic = 'force-dynamic'
 
 export default async () => {
-  const { data: staticFormsData, error: staticFormsError } = await getStaticForm()
+  const [{ data: staticFormsData, error: staticFormsError }, cookieStore] = await Promise.all([
+    getStaticForm(),
+    cookies(),
+  ])
 
   if (staticFormsError) throw new Error('Failed to fetch static forms.')
 
@@ -19,7 +22,17 @@ export default async () => {
 
   if (!contactFormId) throw new Error('Contact form id not found.')
 
-  const { data: contactForm, error } = await getStaticFormByStaticFormId({ path: { static_form_id: contactFormId } })
+  // We check for the existence of these cookies in our proxy, so non-null assertion is safe here.
+  const meldingId = cookieStore.get(COOKIES.ID)!.value
+  const token = cookieStore.get(COOKIES.TOKEN)!.value
+
+  const [{ data: contactForm, error }, { data, error: meldingError }] = await Promise.all([
+    getStaticFormByStaticFormId({ path: { static_form_id: contactFormId } }),
+    getMeldingByMeldingIdMelder({
+      path: { melding_id: parseInt(meldingId, 10) },
+      query: { token },
+    }),
+  ])
 
   if (error) throw new Error('Failed to fetch contact form data.')
 
@@ -29,17 +42,6 @@ export default async () => {
 
   if (!contactFormComponents[0].label || !contactFormComponents[1].label)
     throw new Error('Contact form labels not found.')
-
-  // Check if answers already exist and prefill if so
-  const cookieStore = await cookies()
-  // We check for the existence of these cookies in our proxy, so non-null assertion is safe here.
-  const meldingId = cookieStore.get(COOKIES.ID)!.value
-  const token = cookieStore.get(COOKIES.TOKEN)!.value
-
-  const { data, error: meldingError } = await getMeldingByMeldingIdMelder({
-    path: { melding_id: parseInt(meldingId, 10) },
-    query: { token },
-  })
 
   if (meldingError) {
     // TODO: Log the error to an error reporting service
@@ -53,9 +55,11 @@ export default async () => {
     if (component.key === 'tel-input' && phone) {
       return { ...component, defaultValue: phone }
     }
+
     if (component.key === 'email-input' && email) {
       return { ...component, defaultValue: email }
     }
+
     return component
   })
 
