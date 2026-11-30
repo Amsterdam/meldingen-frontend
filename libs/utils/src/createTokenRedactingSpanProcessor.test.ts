@@ -1,8 +1,76 @@
+import { SpanStatusCode } from '@opentelemetry/api'
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
 
 import { createTokenRedactingSpanProcessor } from './createTokenRedactingSpanProcessor'
 
 describe('createTokenRedactingSpanProcessor', () => {
+  it('preserves events without attributes', async () => {
+    const exporter = new InMemorySpanExporter()
+    const provider = new BasicTracerProvider({
+      spanProcessors: [
+        {
+          ...createTokenRedactingSpanProcessor(),
+          onStart: (span) => {
+            span.events.push({ name: 'started', time: span.startTime })
+          },
+        },
+        new SimpleSpanProcessor(exporter),
+      ],
+    })
+    const span = provider.getTracer('test').startSpan('fetch')
+
+    span.end()
+    await provider.forceFlush()
+
+    const [exported] = exporter.getFinishedSpans()
+
+    expect(exported.events).toEqual([{ name: 'started', time: exported.startTime }])
+
+    await provider.shutdown()
+  })
+
+  it('redacts exception and event attributes and status messages before export', async () => {
+    const exporter = new InMemorySpanExporter()
+    const provider = new BasicTracerProvider({
+      spanProcessors: [createTokenRedactingSpanProcessor(), new SimpleSpanProcessor(exporter)],
+    })
+    const span = provider.getTracer('test').startSpan('fetch')
+    const message = 'Request failed: /melding/42?token=live-secret&limit=10'
+    const stack = `Error: ${message}\n    at /melding/42?token=stack-secret`
+
+    span.recordException({ message, stack })
+    span.addEvent('retry', {
+      attempts: 2,
+      'url.query': 'token=query-secret&limit=10',
+      urls: ['/melding/42?%74oken=event-secret', '/melding/42?limit=10'],
+    })
+    span.addEvent('finished')
+    span.setStatus({ code: SpanStatusCode.ERROR, message })
+    span.end()
+    await provider.forceFlush()
+
+    const [exported] = exporter.getFinishedSpans()
+
+    expect(exported.events[0].attributes).toMatchObject({
+      'exception.message': 'Request failed: /melding/42?token=[REDACTED]&limit=10',
+      'exception.stacktrace':
+        'Error: Request failed: /melding/42?token=[REDACTED]&limit=10\n    at /melding/42?token=[REDACTED]',
+    })
+    expect(exported.events[1].attributes).toEqual({
+      attempts: 2,
+      'url.query': 'token=[REDACTED]&limit=10',
+      urls: ['/melding/42?%74oken=[REDACTED]', '/melding/42?limit=10'],
+    })
+    expect(exported.events[2].name).toBe('finished')
+    expect(exported.status).toEqual({
+      code: SpanStatusCode.ERROR,
+      message: 'Request failed: /melding/42?token=[REDACTED]&limit=10',
+    })
+    expect(JSON.stringify(exported.events)).not.toContain('secret')
+
+    await provider.shutdown()
+  })
+
   it('redacts final span names and URL attributes before export', async () => {
     const exporter = new InMemorySpanExporter()
     const provider = new BasicTracerProvider({
