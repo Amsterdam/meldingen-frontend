@@ -1,7 +1,7 @@
 import type { SpanProcessor } from '@opentelemetry/sdk-trace-base'
 
 const redactTokens = (text: string): string =>
-  text.replace(/([?&])([^=&#\s]+)=([^&#\s]*)/g, (match: string, separator: string, key: string) => {
+  text.replace(/([?&])([^=?&#\s]+)=([^&#\s]*)/g, (match: string, separator: string, key: string) => {
     const decodedKey = key.replace(/%([0-9a-f]{2})/gi, (_: string, hex: string) =>
       String.fromCharCode(parseInt(hex, 16)),
     )
