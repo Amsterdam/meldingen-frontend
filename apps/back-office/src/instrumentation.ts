@@ -1,5 +1,7 @@
 import { registerOTel } from '@vercel/otel'
 
+import { createTokenRedactingSpanProcessor } from '@meldingen/utils'
+
 export const register = async () => {
   const { validateAuthEnv, validateClientEnv, validateServerEnv } = await import('./env/validate')
 
@@ -7,5 +9,8 @@ export const register = async () => {
   validateAuthEnv()
   validateClientEnv()
 
-  registerOTel({ serviceName: 'melding-back-office' })
+  registerOTel({
+    serviceName: 'melding-back-office',
+    spanProcessors: [createTokenRedactingSpanProcessor(), 'auto'],
+  })
 }
