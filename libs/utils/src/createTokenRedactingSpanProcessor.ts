@@ -6,7 +6,7 @@ const redactTokens = (text: string): string =>
       String.fromCharCode(parseInt(hex, 16)),
     )
 
-    return ['token', 'callbackurl'].includes(decodedKey.toLowerCase()) ? `${separator}${key}=[REDACTED]` : match
+    return ['callbackurl', 'token'].includes(decodedKey.toLowerCase()) ? `${separator}${key}=[REDACTED]` : match
   })
 
 export const createTokenRedactingSpanProcessor = (): SpanProcessor => ({
