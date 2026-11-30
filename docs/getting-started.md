@@ -97,16 +97,6 @@ Build all apps:
 npm run build
 ```
 
-### Tracing and report credentials
-
-The Next.js apps redact `token` query parameters from span names and string attributes before traces are exported.
-Both registrations use the shared `createTokenRedactingSpanProcessor` alongside Vercel's automatic exporters.
-This only changes telemetry; API requests retain their original credentials.
-
-The processor uses the tracing SDK's experimental `onEnding` hook to sanitize final span values before export.
-When upgrading OpenTelemetry or `@vercel/otel`, keep the export-boundary regression tests passing and preserve
-`spanProcessors: [createTokenRedactingSpanProcessor(), 'auto']` in both apps.
-
 ## In a Docker container
 
 You can run production builds of the apps in Docker containers. Make sure the [back-end](https://github.com/amsterdam/meldingen) is running in a container first — its Dockerfile creates the Docker network the front-ends require.
