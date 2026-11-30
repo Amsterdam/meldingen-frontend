@@ -6,7 +6,7 @@ import { useActionState } from 'react'
 
 import type { NoteOutput } from '@meldingen/api-client'
 
-import { NoteForm } from './NoteForm'
+import { NoteFormPage } from './NoteFormPage'
 
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal()
@@ -30,19 +30,19 @@ describe('NoteForm', () => {
   })
 
   it('preserves the server-rendered document title when there are no errors', () => {
-    render(<NoteForm {...defaultProps} />)
+    render(<NoteFormPage {...defaultProps} />)
 
     expect(document.title).toBe('Notitie - Gemeente Amsterdam')
   })
 
   it('renders the back link', () => {
-    render(<NoteForm {...defaultProps} />)
+    render(<NoteFormPage {...defaultProps} />)
 
     expect(screen.getByRole('link', { name: 'back-link' })).toHaveAttribute('href', '/melding/123')
   })
 
   it('renders the title', () => {
-    render(<NoteForm {...defaultProps} />)
+    render(<NoteFormPage {...defaultProps} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'title' })).toBeInTheDocument()
   })
@@ -56,7 +56,7 @@ describe('NoteForm', () => {
       user: { email: 'parent@example.com' },
     } as NoteOutput
 
-    render(<NoteForm {...defaultProps} parentNote={parentNote} />)
+    render(<NoteFormPage {...defaultProps} parentNote={parentNote} />)
 
     const heading = screen.getByRole('heading', { level: 1, name: 'title' })
     const note = screen.getByText('Parent note content')
@@ -67,7 +67,7 @@ describe('NoteForm', () => {
   })
 
   it('renders the rich text editor', async () => {
-    render(<NoteForm {...defaultProps} />)
+    render(<NoteFormPage {...defaultProps} />)
 
     expect(await screen.findByRole('toolbar')).toBeInTheDocument()
 
@@ -78,19 +78,19 @@ describe('NoteForm', () => {
     { expected: 'true', required: true },
     { expected: 'false', required: undefined },
   ])('sets aria-required to $expected when required is $required', async ({ expected, required }) => {
-    render(<NoteForm {...defaultProps} required={required} />)
+    render(<NoteFormPage {...defaultProps} required={required} />)
 
     expect(await screen.findByRole('textbox', { name: 'label' })).toHaveAttribute('aria-required', expected)
   })
 
   it('renders the cancel link', () => {
-    render(<NoteForm {...defaultProps} />)
+    render(<NoteFormPage {...defaultProps} />)
 
     expect(screen.getByRole('link', { name: 'cancel-link' })).toHaveAttribute('href', '/melding/123')
   })
 
   it('renders the default value in the rich text editor', async () => {
-    render(<NoteForm {...defaultProps} defaultValue="This is a note." />)
+    render(<NoteFormPage {...defaultProps} defaultValue="This is a note." />)
 
     expect(await screen.findByRole('textbox', { name: 'label' })).toHaveTextContent('This is a note.')
   })
@@ -98,7 +98,7 @@ describe('NoteForm', () => {
   it('displays an API error alert with the correct document title when there is an API error', () => {
     ;(useActionState as Mock).mockReturnValueOnce([{ apiError: { detail: 'Something went wrong' } }, vi.fn(), false])
 
-    const { container } = render(<NoteForm {...defaultProps} />)
+    const { container } = render(<NoteFormPage {...defaultProps} />)
 
     expect(container.querySelector('.ams-alert')).toBeInTheDocument()
     expect(document.title).toBe('api-error-alert.heading - Notitie - Gemeente Amsterdam')
@@ -114,7 +114,7 @@ describe('NoteForm', () => {
       false,
     ])
 
-    render(<NoteForm {...defaultProps} defaultValue="Default text" />)
+    render(<NoteFormPage {...defaultProps} defaultValue="Default text" />)
 
     expect(await screen.findByRole('toolbar')).toBeInTheDocument()
 
@@ -129,11 +129,11 @@ describe('NoteForm', () => {
   ])('restores the server-rendered document title when errors are resolved: %j', (state) => {
     vi.mocked(useActionState).mockReturnValueOnce([state, vi.fn(), false])
 
-    const { rerender } = render(<NoteForm {...defaultProps} />)
+    const { rerender } = render(<NoteFormPage {...defaultProps} />)
 
     expect(document.title).not.toBe('Notitie - Gemeente Amsterdam')
 
-    rerender(<NoteForm {...defaultProps} />)
+    rerender(<NoteFormPage {...defaultProps} />)
 
     expect(document.title).toBe('Notitie - Gemeente Amsterdam')
   })
@@ -141,7 +141,7 @@ describe('NoteForm', () => {
   it('restores the server-rendered document title when leaving the page after an API error', () => {
     vi.mocked(useActionState).mockReturnValueOnce([{ apiError: { detail: 'Error message' } }, vi.fn(), false])
 
-    const { unmount } = render(<NoteForm {...defaultProps} />)
+    const { unmount } = render(<NoteFormPage {...defaultProps} />)
 
     expect(document.title).toBe('api-error-alert.heading - Notitie - Gemeente Amsterdam')
 
@@ -156,7 +156,7 @@ describe('NoteForm', () => {
 
     ;(useActionState as Mock).mockReturnValueOnce([{}, mockFormAction, false])
 
-    render(<NoteForm {...defaultProps} />)
+    render(<NoteFormPage {...defaultProps} />)
 
     await user.click(screen.getByRole('button', { name: 'submit-button' }))
 

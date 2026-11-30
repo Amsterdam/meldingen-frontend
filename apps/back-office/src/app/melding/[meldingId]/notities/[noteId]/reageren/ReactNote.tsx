@@ -2,7 +2,7 @@
 
 import type { NoteOutput } from '@meldingen/api-client'
 
-import { NoteForm } from '../../_components/NoteForm/NoteForm'
+import { NoteFormPage } from '../../_components/NoteForm/NoteFormPage'
 import { postReactNoteForm } from './actions'
 
 type Props = {
@@ -11,7 +11,7 @@ type Props = {
 }
 
 export const ReactNote = ({ meldingId, note }: Props) => (
-  <NoteForm
+  <NoteFormPage
     action={postReactNoteForm.bind(null, { meldingId, parentNoteId: note.id })}
     fieldName="reactNote"
     meldingId={meldingId}

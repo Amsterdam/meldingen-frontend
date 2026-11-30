@@ -16,7 +16,7 @@ import { Note } from '../Note/Note'
 import { ApiErrorAlert, InvalidFormAlert, RichTextEditor } from '~/app/_components'
 import { useDocumentTitleOnError } from '~/app/_utils/useDocumentTitleOnError'
 
-import styles from './NoteForm.module.css'
+import styles from './NoteFormPage.module.css'
 
 const initialState: FormState = {}
 
@@ -31,7 +31,7 @@ type Props = {
   translationNamespace: 'add-note' | 'react-note' | 'update-note'
 }
 
-export const NoteForm = ({
+export const NoteFormPage = ({
   action,
   defaultValue = '',
   fieldName,

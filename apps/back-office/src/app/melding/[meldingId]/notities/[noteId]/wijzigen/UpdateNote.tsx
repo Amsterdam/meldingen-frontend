@@ -2,7 +2,7 @@
 
 import type { NoteOutput } from '@meldingen/api-client'
 
-import { NoteForm } from '../../_components/NoteForm/NoteForm'
+import { NoteFormPage } from '../../_components/NoteForm/NoteFormPage'
 import { postUpdateNoteForm } from './actions'
 
 type Props = {
@@ -11,7 +11,7 @@ type Props = {
 }
 
 export const UpdateNote = ({ meldingId, note }: Props) => (
-  <NoteForm
+  <NoteFormPage
     action={postUpdateNoteForm.bind(null, { meldingId, noteId: note.id })}
     defaultValue={note.text}
     fieldName="updateNote"
