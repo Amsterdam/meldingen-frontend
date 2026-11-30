@@ -96,10 +96,21 @@ export default async ({ params }: Props) => {
   const { classificationId: classificationIdParams, panelId } = await params
   const classificationId = Number(classificationIdParams)
   const t = await getTranslations('additional-questions.errors')
+  const cookieStore = await cookies()
 
-  const { data, error } = await getFormClassificationByClassificationId({
-    path: { classification_id: classificationId },
-  })
+  // We check for the existence of these cookies in our proxy, so non-null assertion is safe here.
+  const meldingId = cookieStore.get(COOKIES.ID)!.value
+  const token = cookieStore.get(COOKIES.TOKEN)!.value
+
+  const [{ data, error }, { data: answers, error: answersError }] = await Promise.all([
+    getFormClassificationByClassificationId({
+      path: { classification_id: classificationId },
+    }),
+    getMeldingByMeldingIdAnswersMelder({
+      path: { melding_id: parseInt(meldingId, 10) },
+      query: { token },
+    }),
+  ])
 
   if (error) throw new Error('Failed to fetch form by classification.')
 
@@ -113,17 +124,6 @@ export default async ({ params }: Props) => {
 
   const panelComponents = panel.components
   const panelTitle = panel.title
-
-  // Check if answers already exist and prefill if so
-  const cookieStore = await cookies()
-  // We check for the existence of these cookies in our proxy, so non-null assertion is safe here.
-  const meldingId = cookieStore.get(COOKIES.ID)!.value
-  const token = cookieStore.get(COOKIES.TOKEN)!.value
-
-  const { data: answers, error: answersError } = await getMeldingByMeldingIdAnswersMelder({
-    path: { melding_id: parseInt(meldingId, 10) },
-    query: { token },
-  })
 
   if (answersError) {
     // TODO: Log the error to an error reporting service
