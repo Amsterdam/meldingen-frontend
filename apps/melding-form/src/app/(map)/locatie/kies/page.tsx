@@ -10,8 +10,7 @@ import { SelectLocation } from './SelectLocation'
 import { COOKIES } from '~/constants'
 
 export const generateMetadata = async () => {
-  const t = await getTranslations('select-location')
-  const tShared = await getTranslations('shared')
+  const [t, tShared] = await Promise.all([getTranslations('select-location'), getTranslations('shared')])
 
   return {
     title: `${t('title')} - ${tShared('organisation-name')}`,
@@ -20,10 +19,9 @@ export const generateMetadata = async () => {
 
 const MAX_ASSETS_FALLBACK = 3
 
-const getAssetConfig = async (data?: MeldingOutput) => {
+const getAssetConfig = async (data: MeldingOutput | undefined) => {
   const args = data?.classification?.asset_type?.arguments
-
-  const t = await getTranslations('select-location.notifications.too-many-assets')
+  const t = await getTranslations('select-location.notifications.too-many-assets.fallback-asset-names')
 
   return {
     icon: {
@@ -33,8 +31,8 @@ const getAssetConfig = async (data?: MeldingOutput) => {
     label: args?.label as string | undefined,
     maxCount: data?.classification?.asset_type?.max_assets ?? MAX_ASSETS_FALLBACK,
     names: {
-      plural: (args?.plural as string | undefined) ?? t('fallback-asset-names.plural'),
-      singular: (args?.singular as string | undefined) ?? t('fallback-asset-names.singular'),
+      plural: (args?.plural as string | undefined) ?? t('plural'),
+      singular: (args?.singular as string | undefined) ?? t('singular'),
     },
     wfsQuery: {
       assetTypeId: data?.classification?.asset_type?.id,
