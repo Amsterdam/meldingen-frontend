@@ -99,10 +99,7 @@ export const FileUpload = ({
         >
           {buttonProps.text}
         </span>
-        {/* The drop area text is a mouse-only instruction, so it is hidden from assistive technology */}
-        <span aria-hidden="true" className={styles.dropAreaText}>
-          {dropAreaText}
-        </span>
+        <span className={styles.dropAreaText}>{dropAreaText}</span>
       </button>
 
       <input
