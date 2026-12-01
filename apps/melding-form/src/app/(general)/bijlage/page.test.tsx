@@ -93,6 +93,16 @@ describe('Page', () => {
     )
   })
 
+  it.each([
+    { components: [], description: 'no components' },
+    { components: [textAreaComponent, textAreaComponent], description: 'multiple components' },
+    { components: [{ ...textAreaComponent, type: 'textfield' }], description: 'a non-textarea component' },
+  ])('rejects an attachments form with $description', async ({ components }) => {
+    server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json({ components })))
+
+    await expect(Page()).rejects.toThrowError('Attachments form must contain exactly one textarea component.')
+  })
+
   it('logs an error to the console when attachments data cannot be fetched', async () => {
     server.use(
       http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS_MELDER, () =>

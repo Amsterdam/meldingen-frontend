@@ -25,6 +25,18 @@ describe('getPrimaryFormSummary', () => {
     await expect(testFunction).rejects.toThrowError('Failed to fetch static forms.')
   })
 
+  it('rejects invalid primary form components instead of using the first label', async () => {
+    server.use(
+      http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () =>
+        HttpResponse.json({ components: [{ key: 'other', label: 'Wrong field', type: 'textarea' }] }),
+      ),
+    )
+
+    await expect(getPrimaryFormSummary('Description')).rejects.toThrowError(
+      'Primary form must contain exactly one textarea component with key "primary".',
+    )
+  })
+
   it('returns an error message when primary form id is not found', async () => {
     server.use(
       http.get(ENDPOINTS.GET_STATIC_FORM, () =>

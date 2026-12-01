@@ -1,9 +1,13 @@
 import { cookies } from 'next/headers'
 
-import { getMeldingByMeldingIdMelder, getStaticForm, getStaticFormByStaticFormId } from '@meldingen/api-client'
+import {
+  getMeldingByMeldingIdMelder,
+  getStaticForm,
+  getStaticFormByStaticFormId,
+  getStaticFormTextAreaComponents,
+} from '@meldingen/api-client'
 
 import { Contact } from './Contact'
-import { isTypeTextAreaComponent } from '~/app/_utils/isTypeTextAreaComponent'
 import { COOKIES } from '~/constants'
 
 // TODO: Force dynamic rendering for now, because the api isn't accessible in the pipeline yet.
@@ -36,9 +40,7 @@ export default async () => {
 
   if (error) throw new Error('Failed to fetch contact form data.')
 
-  // A contact form is always an array of two text area components, but TypeScript doesn't know that
-  // We use a type guard here to make sure we're always working with the right type
-  const contactFormComponents = contactForm.components.filter(isTypeTextAreaComponent)
+  const contactFormComponents = getStaticFormTextAreaComponents(contactForm.components, 'contact')
 
   if (!contactFormComponents[0].label || !contactFormComponents[1].label)
     throw new Error('Contact form labels not found.')

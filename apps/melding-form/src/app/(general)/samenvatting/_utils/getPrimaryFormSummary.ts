@@ -1,4 +1,4 @@
-import { getStaticForm, getStaticFormByStaticFormId } from '@meldingen/api-client'
+import { getStaticForm, getStaticFormByStaticFormId, getStaticFormTextAreaComponents } from '@meldingen/api-client'
 
 export const getPrimaryFormSummary = async (description: string) => {
   const { data: staticFormsData, error: staticFormsError } = await getStaticForm()
@@ -15,7 +15,7 @@ export const getPrimaryFormSummary = async (description: string) => {
 
   if (primaryFormError) throw new Error('Failed to fetch primary form data.')
 
-  const primaryForm = primaryFormData.components[0]
+  const [primaryForm] = getStaticFormTextAreaComponents(primaryFormData.components, 'primary')
 
   return {
     data: { description, key: 'primary', term: primaryForm.label },

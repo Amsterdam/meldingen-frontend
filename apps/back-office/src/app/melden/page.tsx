@@ -1,4 +1,6 @@
-import type { MeldingOutput, NoteOutput, StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
+import type { MeldingOutput, NoteOutput } from '@meldingen/api-client'
+
+import { getStaticFormTextAreaComponents } from '@meldingen/api-client'
 
 import { MeldingForm } from './MeldingForm'
 import {
@@ -31,11 +33,7 @@ const fetchPrimaryTextArea = async () => {
 
   if (error) throw new Error('Failed to fetch primary form data.')
 
-  const primaryTextArea = primaryForm.components.find(
-    (component): component is StaticFormTextAreaComponentOutput => component.type === 'textarea',
-  )
-
-  if (!primaryTextArea) throw new Error('Primary form textarea not found.')
+  const [primaryTextArea] = getStaticFormTextAreaComponents(primaryForm.components, 'primary')
 
   return primaryTextArea
 }

@@ -61,7 +61,9 @@ describe('Page', () => {
       ),
     )
 
-    await expect(Page({ searchParams: Promise.resolve({}) })).rejects.toThrow('Primary form textarea not found.')
+    await expect(Page({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      'Primary form must contain exactly one textarea component with key "primary".',
+    )
   })
 
   it('throws an error if sources cannot be fetched', async () => {
@@ -107,7 +109,7 @@ describe('Page', () => {
           { id: 1, name: 'Label 2' },
           { id: 2, name: 'Label 3' },
         ],
-        primaryTextArea: textAreaComponent,
+        primaryTextArea: { ...textAreaComponent, key: 'primary' },
         sources,
       },
       undefined,

@@ -5,6 +5,7 @@ import type {
   FormOutput,
   FormTextAreaComponentOutput,
   MeldingOutput,
+  StaticFormOutput,
   TextAnswerQuestionOutput,
   ValueLabelAnswerQuestionOutput,
 } from '@meldingen/api-client'
@@ -91,12 +92,33 @@ export const form: FormOutput = {
   updated_at: '2024-07-16T13:13:30.968809Z',
 }
 
+export const primaryForm = {
+  components: [
+    {
+      autoExpand: false,
+      description: '',
+      input: true,
+      key: 'primary',
+      label: 'First question',
+      maxCharCount: 0,
+      position: 1,
+      type: 'textarea',
+    },
+  ],
+  created_at: '2024-07-16T13:13:30.968809Z',
+  display: 'form',
+  id: 1,
+  title: 'Primary form mock',
+  type: 'primary',
+  updated_at: '2024-07-16T13:13:30.968809Z',
+} satisfies StaticFormOutput
+
 export const contact: FormTextAreaComponentOutput[] = [
   {
     autoExpand: false,
     description: 'Test 1',
     input: true,
-    key: 'email',
+    key: 'email-input',
     label: 'Wat is uw e-mailadres?',
     maxCharCount: 0,
     position: 0,
@@ -107,7 +129,7 @@ export const contact: FormTextAreaComponentOutput[] = [
     autoExpand: false,
     description: 'Test 2',
     input: true,
-    key: 'tel',
+    key: 'tel-input',
     label: 'Wat is uw telefoonnummer?',
     maxCharCount: 0,
     position: 1,

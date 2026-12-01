@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 
 import { Contact } from './Contact'
 import Page from './page'
-import { melding } from '~/mocks/data'
+import { contact, melding } from '~/mocks/data'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 import { mockIdAndTokenCookies } from '~/mocks/utils'
@@ -49,17 +49,31 @@ describe('Page', () => {
     server.use(
       http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () =>
         HttpResponse.json({
-          components: [
-            {
-              label: '', // No label provided
-              type: 'textarea',
-            },
-          ],
+          components: [{ ...contact[0], label: '' }, contact[1]],
         }),
       ),
     )
 
     await expect(Page()).rejects.toThrowError('Contact form labels not found.')
+  })
+
+  it.each([
+    { components: [], description: 'no components' },
+    { components: [contact[0]], description: 'only one component' },
+    { components: [...contact, contact[0]], description: 'extra components' },
+    {
+      components: [contact[0], { ...contact[1], type: 'textfield' }],
+      description: 'a non-textarea component',
+    },
+    { components: [contact[1], contact[0]], description: 'reversed fields' },
+    { components: [contact[0], contact[0]], description: 'duplicate keys' },
+    { components: [{ ...contact[0], key: undefined }, contact[1]], description: 'a missing key' },
+  ])('rejects a contact form with $description', async ({ components }) => {
+    server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json({ components })))
+
+    await expect(Page()).rejects.toThrowError(
+      'Contact form must contain exactly two textarea components with keys "email-input" and "tel-input", in that order.',
+    )
   })
 
   it('prefills the form components with existing answers', async () => {

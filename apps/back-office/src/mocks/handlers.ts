@@ -110,7 +110,7 @@ export const handlers = [
   http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, ({ params }) => {
     // Primary
     if (params.staticFormId === '1') {
-      return HttpResponse.json({ components: [textAreaComponent] })
+      return HttpResponse.json({ components: [{ ...textAreaComponent, key: 'primary' }] })
     }
   }),
 

@@ -11,6 +11,7 @@ import {
   PDOKFree,
   PDOKReverse,
   PDOKSuggest,
+  primaryForm,
 } from '~/mocks/data'
 
 export const handlers = [
@@ -89,7 +90,7 @@ export const handlers = [
   http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, ({ params }) => {
     // Primary
     if (params.staticFormId === '1') {
-      return HttpResponse.json(form.components[0])
+      return HttpResponse.json(primaryForm)
     }
 
     // Attachments

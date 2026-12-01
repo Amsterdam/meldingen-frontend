@@ -1,11 +1,15 @@
 import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 
-import { getMeldingByMeldingIdMelder, getStaticForm, getStaticFormByStaticFormId } from '@meldingen/api-client'
+import {
+  getMeldingByMeldingIdMelder,
+  getStaticForm,
+  getStaticFormByStaticFormId,
+  getStaticFormTextAreaComponents,
+} from '@meldingen/api-client'
 
 import { postPrimaryForm } from './actions'
 import { Home } from './Home'
-import { isTypeTextAreaComponent } from '~/app/_utils/isTypeTextAreaComponent'
 import { COOKIES } from '~/constants'
 
 // TODO: Force dynamic rendering for now, because the api isn't accessible in the pipeline yet.
@@ -49,13 +53,10 @@ export default async () => {
 
   if (error) throw new Error('Failed to fetch primary form data.')
 
-  // A primary form is always an array with 1 text area component, but TypeScript doesn't know that
-  // We use a type guard here to make sure we're always working with the right type
-  const primaryFormComponents = primaryForm.components.filter(isTypeTextAreaComponent)
+  const primaryFormComponents = getStaticFormTextAreaComponents(primaryForm.components, 'primary')
+  const [primaryComponent] = primaryFormComponents
 
-  const requiredErrorMessage =
-    primaryFormComponents.find((component) => component.key === 'primary')?.validate?.required_error_message ||
-    t('required-error-message-fallback')
+  const requiredErrorMessage = primaryComponent.validate?.required_error_message || t('required-error-message-fallback')
 
   const formComponents = isExistingMelding
     ? primaryFormComponents.map((component) => ({

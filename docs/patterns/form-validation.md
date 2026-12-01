@@ -12,3 +12,14 @@ We use the following pattern to tell the user what's gone wrong and how to fix i
 
 NL Design System's guidelines on this topic are largely based on gov.uk's guidelines.
 For more information, see [Recover from validation errors - gov.uk](https://design-system.service.gov.uk/patterns/validation/#how-to-tell-the-user-about-validation-errors).
+
+## Static form configuration
+
+Use `getStaticFormTextAreaComponents` from `@meldingen/api-client` before consuming a static form's components.
+It rejects invalid configuration instead of silently filtering out unexpected components:
+
+- Primary: exactly one textarea with key `primary`.
+- Contact: exactly two textareas with keys `email-input` and `tel-input`, in that order.
+- Attachments: exactly one textarea; its key is not used by the attachments page.
+
+The helper validates component counts, types, and required keys. Pages still validate labels where required.

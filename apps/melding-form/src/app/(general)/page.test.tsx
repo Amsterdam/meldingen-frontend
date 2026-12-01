@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw'
 import * as actionsModule from './actions'
 import { Home } from './Home'
 import Page from './page'
-import { melding, textAreaComponent } from '~/mocks/data'
+import { melding, primaryForm } from '~/mocks/data'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 import { mockIdAndTokenCookies } from '~/mocks/utils'
@@ -35,7 +35,10 @@ describe('Page', () => {
     render(PageComponent)
 
     expect(screen.getByText('Home Component')).toBeInTheDocument()
-    expect(Home).toHaveBeenCalledWith({ action: expect.any(Function), formComponents: [textAreaComponent] }, undefined)
+    expect(Home).toHaveBeenCalledWith(
+      { action: expect.any(Function), formComponents: primaryForm.components },
+      undefined,
+    )
   })
 
   it('passes postPrimaryForm with the correct bounded args to Home', async () => {
@@ -65,8 +68,7 @@ describe('Page', () => {
     const primaryFormWithCustomErrorMessage = {
       components: [
         {
-          ...textAreaComponent,
-          key: 'primary',
+          ...primaryForm.components[0],
           validate: {
             required: true,
             required_error_message: 'Custom error message',
@@ -108,7 +110,10 @@ describe('Page', () => {
     render(PageComponent)
 
     expect(Home).toHaveBeenCalledWith(
-      { action: expect.any(Function), formComponents: [{ ...textAreaComponent, defaultValue: melding.text }] },
+      {
+        action: expect.any(Function),
+        formComponents: [{ ...primaryForm.components[0], defaultValue: melding.text }],
+      },
       undefined,
     )
   })
@@ -131,7 +136,7 @@ describe('Page', () => {
   it('throws an error if list of static forms cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch static forms.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static forms.')
   })
 
   it('throws an error if list of static forms does not contain a form with type "primary"', async () => {
@@ -146,12 +151,34 @@ describe('Page', () => {
       ),
     )
 
-    await expect(Page()).rejects.toThrowError('Primary form id not found.')
+    await expect(Page()).rejects.toThrow('Primary form id not found.')
   })
 
   it('throws an error if primary form data cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch primary form data.')
+    await expect(Page()).rejects.toThrow('Failed to fetch primary form data.')
+  })
+
+  it.each([
+    { components: [], description: 'no components' },
+    { components: [primaryForm.components[0], primaryForm.components[0]], description: 'multiple textareas' },
+    { components: [{ ...primaryForm.components[0], type: 'textfield' }], description: 'a non-textarea component' },
+    {
+      components: [{ ...primaryForm.components[0], key: 'other' }],
+      description: 'a textarea with a different key',
+    },
+    {
+      components: [{ ...primaryForm.components[0], key: undefined }],
+      description: 'a textarea without a key',
+    },
+    {
+      components: [primaryForm.components[0], { ...primaryForm.components[0], type: 'textfield' }],
+      description: 'a textarea alongside another component',
+    },
+  ])('throws an error if the primary form contains $description', async ({ components }) => {
+    server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json({ components })))
+
+    await expect(Page()).rejects.toThrow('Primary form must contain exactly one textarea component with key "primary".')
   })
 })

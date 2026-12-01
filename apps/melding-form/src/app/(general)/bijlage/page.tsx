@@ -7,10 +7,10 @@ import {
   getMeldingByMeldingIdAttachmentsMelder,
   getStaticForm,
   getStaticFormByStaticFormId,
+  getStaticFormTextAreaComponents,
 } from '@meldingen/api-client'
 
 import { Attachments } from './Attachments'
-import { isTypeTextAreaComponent } from '~/app/_utils/isTypeTextAreaComponent'
 import { COOKIES } from '~/constants'
 
 export default async () => {
@@ -41,13 +41,9 @@ export default async () => {
 
   if (staticFormError) throw new Error('Failed to fetch attachments form data.')
 
-  const attachmentsForm = staticForm.components
+  const attachmentsFormComponents = getStaticFormTextAreaComponents(staticForm.components, 'attachments')
 
-  // A attachments form is always an array with 1 text area component, but TypeScript doesn't know that
-  // We use a type guard here to make sure we're always working with the right type
-  const filteredAttachmentsForm = attachmentsForm.filter(isTypeTextAreaComponent)
-
-  if (!filteredAttachmentsForm[0].label) throw new Error('Attachments form label not found.')
+  if (!attachmentsFormComponents[0].label) throw new Error('Attachments form label not found.')
 
   if (attachmentError) {
     // TODO: Log the error to an error reporting service
@@ -86,7 +82,7 @@ export default async () => {
   return (
     <Attachments
       files={attachments}
-      formData={filteredAttachmentsForm}
+      formData={attachmentsFormComponents}
       meldingId={parseInt(meldingId, 10)}
       token={token}
     />
