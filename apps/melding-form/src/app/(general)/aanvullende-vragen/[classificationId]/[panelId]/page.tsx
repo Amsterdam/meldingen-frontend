@@ -27,8 +27,6 @@ import { AdditionalQuestions } from './AdditionalQuestions'
 import { COOKIES } from '~/constants'
 import { clientEnv } from '~/env/client'
 
-export const dynamic = 'force-dynamic'
-
 // The backend returns a 'position' key in each value-label object,
 // but it does not accept that key when we send the answer back. For that reason, we strip it here.
 const stripPositionKey = <T extends { position?: unknown }>(obj: T): Omit<T, 'position'> => {
