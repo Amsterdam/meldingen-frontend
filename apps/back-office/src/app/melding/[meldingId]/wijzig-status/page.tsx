@@ -16,15 +16,14 @@ export default async ({ params }: Props) => {
   const { meldingId: meldingIdParams } = await params
   const meldingId = Number(meldingIdParams)
 
-  const { data, error, response } = await getMeldingByMeldingId({ path: { melding_id: meldingId } })
+  const [{ data, error, response }, { data: possibleStates, error: possibleStatesError }] = await Promise.all([
+    getMeldingByMeldingId({ path: { melding_id: meldingId } }),
+    getMeldingByMeldingIdNextPossibleStates({ path: { melding_id: meldingId } }),
+  ])
 
   if (response?.status === 404) notFound()
 
   if (error) throw new Error('Failed to fetch melding data.', { cause: error })
-
-  const { data: possibleStates, error: possibleStatesError } = await getMeldingByMeldingIdNextPossibleStates({
-    path: { melding_id: meldingId },
-  })
 
   if (possibleStatesError) throw new Error('Failed to fetch next possible states.')
 

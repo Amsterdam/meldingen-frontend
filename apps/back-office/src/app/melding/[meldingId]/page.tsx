@@ -37,7 +37,18 @@ export default async ({ params }: Props) => {
     throw new Error('Failed to fetch melding.', { cause: error })
   }
 
-  const additionalQuestions = await getAdditionalQuestionsData(meldingId)
+  const [additionalQuestions, attachments, { assets, assetsTerm }, { data: notes, error: notesError }] =
+    await Promise.all([
+      getAdditionalQuestionsData(meldingId),
+      getAttachmentsData(meldingId, 'thumbnail'),
+      getAssetsData(data, meldingId),
+      getMeldingByMeldingIdNote({
+        path: { melding_id: meldingId },
+        query: { sort: '["created_at","DESC"]' },
+      }),
+    ])
+
+  if (notesError) throw new Error('Failed to fetch notes.')
 
   const additionalQuestionsWithMeldingText = [
     {
@@ -48,19 +59,10 @@ export default async ({ params }: Props) => {
     ...additionalQuestions,
   ]
 
-  const attachments = await getAttachmentsData(meldingId, 'thumbnail')
   const contact = getContactData(data, t)
   const location = getLocationData(data, t)
   const meldingData = getMeldingData(data, t)
-  const { assets, assetsTerm } = await getAssetsData(data, meldingId)
   const overviewHref = await getOverviewHref()
-
-  const { data: notes, error: notesError } = await getMeldingByMeldingIdNote({
-    path: { melding_id: meldingId },
-    query: { sort: '["created_at","DESC"]' },
-  })
-
-  if (notesError) throw new Error('Failed to fetch notes.')
 
   return (
     <Detail
