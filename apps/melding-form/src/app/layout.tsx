@@ -11,6 +11,10 @@ import { serverEnv } from '~/env/server'
 
 import './global.css'
 
+// Opt out of a validation insight or error telling you a route won't render instantly
+// Remove it once all pages are aligned with Cache Components
+export const instant = false
+
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('metadata')
 
