@@ -45,8 +45,6 @@ export default async () => {
 
   if (error) throw new Error('Failed to fetch primary form data.')
 
-  // A primary form is always an array with 1 text area component, but TypeScript doesn't know that
-  // We use a type guard here to make sure we're always working with the right type
   const primaryFormComponents = primaryForm.components.filter(isTypeTextAreaComponent)
 
   const requiredErrorMessage =
