@@ -21,7 +21,7 @@ const shouldUseRefreshToken = !isEntraAuthEnabled
 const getDefaultRedirectUrl = (baseUrl: string) => {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/^\/+|\/+$/g, '')
 
-  return `${baseUrl}${basePath ? `/${basePath}` : ''}/beheer`
+  return `${baseUrl}${basePath ? `/${basePath}` : ''}`
 }
 
 const envVars = {

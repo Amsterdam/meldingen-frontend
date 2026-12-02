@@ -195,16 +195,16 @@ describe('authentication token lifecycle', () => {
     expect(result).toMatchObject({ accessToken: token.accessToken, error: 'RefreshAccessTokenError' })
   })
 
-  it('redirects the root URL to /beheer when no base path is configured', async () => {
+  it('redirects the root URL to / when no base path is configured', async () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '')
 
-    await expect(runRedirect('/')).resolves.toBe('https://example.com/beheer')
+    await expect(runRedirect('/')).resolves.toBe('https://example.com')
   })
 
   it('includes the configured base path in the default redirect URL', async () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/back-office/')
 
-    await expect(runRedirect('/')).resolves.toBe('https://example.com/back-office/beheer')
+    await expect(runRedirect('/')).resolves.toBe('https://example.com/back-office')
   })
 
   it('preserves an explicit callback URL', async () => {
