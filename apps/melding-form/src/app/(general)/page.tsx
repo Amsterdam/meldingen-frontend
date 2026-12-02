@@ -1,34 +1,23 @@
 import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 
-import { getMeldingByMeldingIdMelder, getStaticForm, getStaticFormByStaticFormId } from '@meldingen/api-client'
+import { getMeldingByMeldingIdMelder } from '@meldingen/api-client'
 
+import { getStaticFormByType } from './_utils/getStaticFormByType'
 import { postPrimaryForm } from './actions'
 import { Home } from './Home'
 import { isTypeTextAreaComponent } from '~/app/_utils/isTypeTextAreaComponent'
 import { COOKIES } from '~/constants'
 
 export default async () => {
-  const [t, { data: staticFormsData, error: staticFormsError }, cookieStore] = await Promise.all([
-    getTranslations('homepage.errors'),
-    getStaticForm(),
-    cookies(),
-  ])
-
-  if (staticFormsError) throw new Error('Failed to fetch static forms.')
-
-  const primaryFormId = staticFormsData.find((form) => form.type === 'primary')?.id
-
-  if (!primaryFormId) throw new Error('Primary form id not found.')
-
+  const cookieStore = await cookies()
   const meldingId = cookieStore.get(COOKIES.ID)?.value
   const token = cookieStore.get(COOKIES.TOKEN)?.value
   const isExistingMelding = meldingId && token
 
-  const [{ data: primaryForm, error }, existingMelding] = await Promise.all([
-    getStaticFormByStaticFormId({
-      path: { static_form_id: primaryFormId },
-    }),
+  const [t, primaryForm, existingMelding] = await Promise.all([
+    getTranslations('homepage.errors'),
+    getStaticFormByType('primary'),
     isExistingMelding
       ? getMeldingByMeldingIdMelder({
           path: { melding_id: parseInt(meldingId, 10) },
@@ -42,8 +31,6 @@ export default async () => {
     // eslint-disable-next-line no-console
     console.error(existingMelding.error)
   }
-
-  if (error) throw new Error('Failed to fetch primary form data.')
 
   const primaryFormComponents = primaryForm.components.filter(isTypeTextAreaComponent)
 
