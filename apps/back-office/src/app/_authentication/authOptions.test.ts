@@ -21,6 +21,12 @@ const runJwt = async (token: JWT, account: Account | null = null) => {
   return authOptions.callbacks!.jwt!({ account, token, user: { id: 'user-id' } })
 }
 
+const runRedirect = async (url: string, baseUrl = 'https://example.com') => {
+  const { authOptions } = await import('./authOptions')
+
+  return authOptions.callbacks!.redirect!({ baseUrl, url })
+}
+
 describe('authentication token lifecycle', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -187,5 +193,23 @@ describe('authentication token lifecycle', () => {
     })
 
     expect(result).toMatchObject({ accessToken: token.accessToken, error: 'RefreshAccessTokenError' })
+  })
+
+  it('redirects the root URL to /beheer when no base path is configured', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '')
+
+    await expect(runRedirect('/')).resolves.toBe('https://example.com/beheer')
+  })
+
+  it('includes the configured base path in the default redirect URL', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/back-office/')
+
+    await expect(runRedirect('/')).resolves.toBe('https://example.com/back-office/beheer')
+  })
+
+  it('preserves an explicit callback URL', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/back-office')
+
+    await expect(runRedirect('/melding/123')).resolves.toBe('https://example.com/melding/123')
   })
 })
