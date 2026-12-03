@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 
 import { Footer } from './Footer'
 
@@ -20,11 +21,8 @@ describe('Footer', () => {
       ['about-meldingen', 'https://www.amsterdam.nl/leefomgeving/een-melding-doen/'],
       ['call', 'tel:phone'],
       ['contact', 'https://www.amsterdam.nl/contact/'],
-      ['about', 'https://www.amsterdam.nl/overdezesite/?pk_vid=f2d9fee8ef03552e1791968177bd306b'],
-      [
-        'privacy',
-        'https://www.amsterdam.nl/privacy/specifieke/privacyverklaringen-wonen/meldingen-overlast-privacy/?pk_vid=f2d9fee8ef03552e1791968196bd306b',
-      ],
+      ['about', 'https://www.amsterdam.nl/overdezesite'],
+      ['privacy', 'https://www.amsterdam.nl/privacy/specifieke/privacyverklaringen-wonen/meldingen-overlast-privacy'],
       ['accessibility', 'https://meldingen.amsterdam.nl/toegankelijkheidsverklaring'],
     ]
 
