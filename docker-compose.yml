@@ -1,6 +1,9 @@
 services:
   admin:
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-frontend-admin}:${VERSION:-latest}
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-localhost:4317}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-meldingen-frontend-admin}
     build:
       context: .
       target: admin_meldingen

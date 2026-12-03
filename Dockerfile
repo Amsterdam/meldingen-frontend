@@ -30,11 +30,17 @@ RUN pnpm build:bo
 ################################################
 #                   ADMIN                      #
 ################################################
-FROM nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3 AS admin_meldingen
+FROM nginx:1.30.7-alpine-otel@sha256:a05474d618c6a5da1081380cb54728f53743bc295b04f6dc5378a6282c90d190 AS admin_meldingen
+
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+ENV OTEL_SERVICE_NAME=meldingen-frontend-admin
+ENV NGINX_ENVSUBST_FILTER="^(OTEL_EXPORTER_OTLP_ENDPOINT|OTEL_SERVICE_NAME)$"
 
 WORKDIR /usr/share/nginx/html
 
 RUN set -eux; \
+    sed -i "1i load_module modules/ngx_otel_module.so;" /etc/nginx/nginx.conf; \
+    chown -R nginx:nginx /etc/nginx/conf.d; \
     rm -rf ./*; \
     mkdir -p /var/cache/nginx; \
     chown -R nginx:nginx /var/cache/nginx; \
@@ -42,11 +48,11 @@ RUN set -eux; \
     chown -R nginx:nginx /var/run/nginx.pid
 
 COPY --from=build_admin /app/apps/admin/dist ./
-COPY ./default.conf /etc/nginx/conf.d/default.conf
+COPY ./default.conf /etc/nginx/templates/default.conf.template
 
 USER nginx
 
-CMD exec nginx -g 'daemon off;'
+CMD ["nginx", "-g", "daemon off;"]
 EXPOSE 3001
 
 
