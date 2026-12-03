@@ -37,15 +37,15 @@ The module is loaded in the main NGINX configuration, with tracing configured in
 trace context is preserved.
 
 The image entrypoint substitutes `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_SERVICE_NAME`
-into the configuration at startup. They default to `http://localhost:4317` and
+into the configuration at startup. They default to `localhost:4317` and
 `meldingen-frontend-admin`, respectively, and can be overridden with
-`docker run -e OTEL_EXPORTER_OTLP_ENDPOINT=http://some-other-host:4317 -e OTEL_SERVICE_NAME=my-admin ...`.
+`docker run -e OTEL_EXPORTER_OTLP_ENDPOINT=some-other-host:4317 -e OTEL_SERVICE_NAME=my-admin ...`.
 The collector must support OTLP/gRPC and be reachable on the container's network.
 
 For Docker Compose, set the variables in your shell or add them to `apps/admin/.env`:
 
 ```dotenv
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
 OTEL_SERVICE_NAME=meldingen-frontend-admin
 ```
 
