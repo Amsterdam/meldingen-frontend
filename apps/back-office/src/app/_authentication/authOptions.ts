@@ -18,6 +18,12 @@ const isEntraAuthEnabled =
  **/
 const shouldUseRefreshToken = !isEntraAuthEnabled
 
+const getDefaultRedirectUrl = (baseUrl: string) => {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/^\/+|\/+$/g, '')
+
+  return `${baseUrl}${basePath ? `/${basePath}` : ''}`
+}
+
 const envVars = {
   clientId: isEntraAuthEnabled ? process.env.ENTRA_CLIENT_ID : process.env.KEYCLOAK_CLIENT_ID,
   clientSecret: isEntraAuthEnabled ? process.env.ENTRA_CLIENT_SECRET : process.env.KEYCLOAK_CLIENT_SECRET,
@@ -137,11 +143,13 @@ export const authOptions: AuthOptions = {
       return { ...token, error: 'AccessTokenExpired' }
     },
     redirect: async ({ baseUrl, url }) => {
+      if (url === '/' || url === baseUrl || url === `${baseUrl}/`) return getDefaultRedirectUrl(baseUrl)
+
       // Use callback url
       if (url.startsWith('/')) return `${baseUrl}${url}`
       else if (new URL(url).origin === baseUrl) return url
 
-      return baseUrl
+      return getDefaultRedirectUrl(baseUrl)
     },
     session: async ({ session, token }) => {
       // Send properties to the client, like an access_token and user id from a provider.
