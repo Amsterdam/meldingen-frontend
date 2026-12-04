@@ -30,7 +30,7 @@ RUN pnpm build:bo
 ################################################
 #                   ADMIN                      #
 ################################################
-FROM nginx:1.30.7-alpine-otel@sha256:a05474d618c6a5da1081380cb54728f53743bc295b04f6dc5378a6282c90d190 AS admin_meldingen
+FROM nginx:1.30.8-alpine-otel@sha256:76d35f4a6365f01ff6234bdd16652c2eeb054aff03b0b7135a825bd086c85b93 AS admin_meldingen
 
 ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 ENV OTEL_SERVICE_NAME=meldingen-frontend-admin
