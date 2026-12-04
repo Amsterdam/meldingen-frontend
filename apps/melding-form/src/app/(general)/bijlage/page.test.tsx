@@ -30,7 +30,7 @@ describe('Page', () => {
   it('throws an error if list of static forms cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch static forms.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static forms.')
   })
 
   it('throws an error if list of static forms does not contain a form with type "attachments"', async () => {
@@ -45,13 +45,13 @@ describe('Page', () => {
       ),
     )
 
-    await expect(Page()).rejects.toThrowError('Attachments form id not found.')
+    await expect(Page()).rejects.toThrow('Attachments form id not found.')
   })
 
   it('throws an error if attachments form data cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch attachments form data.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static form data.')
   })
 
   it('throws an error if attachments form label is not found', async () => {
@@ -68,7 +68,7 @@ describe('Page', () => {
       ),
     )
 
-    await expect(Page()).rejects.toThrowError('Attachments form label not found.')
+    await expect(Page()).rejects.toThrow('Attachments form label not found.')
   })
 
   it('fetches attachments data and renders Attachments with the correct props', async () => {

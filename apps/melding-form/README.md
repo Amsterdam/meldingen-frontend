@@ -15,3 +15,23 @@ graph LR
 ## Getting started
 
 Run `npm run dev:mf` in the root directory to start the Melding Form app.
+
+## Caches
+
+This table tracks implemented server-side caches. Policies apply to calls through
+the linked helpers, not automatically to every request to an endpoint.
+
+Both caches use Next.js's built-in `cacheLife('hours')` profile, with a client
+stale time of **5 minutes**. After that time, the client checks with the server
+when the content is needed again.
+
+| Endpoint                            | Cached data                              | Revalidate after | Expire after | Invalidation    | Implementation                                                                     |
+| ----------------------------------- | ---------------------------------------- | ---------------- | ------------ | --------------- | ---------------------------------------------------------------------------------- |
+| `GET /static-form/`                 | List of static forms                     | 1 hour           | 1 day        | Time-based only | [getCachedStaticForms](<./src/app/(general)/_utils/getCachedStaticForms.ts>)       |
+| `GET /static-form/{static_form_id}` | Static form configuration, cached per ID | 1 hour           | 1 day        | Time-based only | [getCachedStaticFormById](<./src/app/(general)/_utils/getCachedStaticFormById.ts>) |
+
+- **Revalidate after**: the next server request after this interval can receive
+  cached data while a refresh runs in the background. This is not a scheduled refresh.
+- **Expire after**: once the cached result reaches this age, the next server
+  request must wait for fresh data.
+- Report-specific responses, cookies, and tokens are not stored in these shared caches.
