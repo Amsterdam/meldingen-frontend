@@ -18,7 +18,7 @@
     "@meldingen/form-builder": "workspace:*",
     "@azure/msal-browser": "3.23.0",
     "keycloak-js": "26.2.5",
-    "ra-auth-msal": "3.1.0",
+    "ra-auth-msal": "4.0.1",
     "ra-data-simple-rest": "5.15.7",
     "ra-i18n-polyglot": "5.15.7",
     "ra-keycloak": "3.0.0",

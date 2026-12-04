@@ -195,8 +195,8 @@ importers:
         specifier: 26.2.5
         version: 26.2.5
       ra-auth-msal:
-        specifier: 3.1.0
-        version: 3.1.0(@mui/system@9.5.0(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@mui/utils@9.5.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)
+        specifier: 4.0.1
+        version: 4.0.1(@mui/system@9.5.0(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@mui/utils@9.5.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)
       ra-data-simple-rest:
         specifier: 5.15.7
         version: 5.15.7(ra-core@5.15.7(@tanstack/react-query@5.108.2(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.2)(react@19.3.1))(react-router-dom@7.18.7(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-router@7.18.7(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
@@ -586,6 +586,10 @@ packages:
 
   '@babel/runtime@7.29.15':
     resolution: {integrity: sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q==}
+    engines: {node: '>=6.9.0'}
+
+  '@babel/runtime@7.29.16':
+    resolution: {integrity: sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ==}
     engines: {node: '>=6.9.0'}
 
   '@babel/runtime@7.29.7':
@@ -4770,8 +4774,8 @@ packages:
     resolution: {integrity: sha512-QfazNrhMakEdRG57IoYFwffUIr04LWJxbS/ZkidRFXYCQt63c1gK6Z7IHUXMx/Vh25WgPBU42oBaNzQ0K1R/xw==}
     engines: {npm: '>=8.2.3'}
 
-  ra-auth-msal@3.1.0:
-    resolution: {integrity: sha512-279ujc3S0Y25iMKE6+JwCBaW/mUxI2+8Cbmo+S27eM2rcHqqmuD+zMriU8CEBo39hCSY6AiPE/Qg5ZeMKWbTPg==}
+  ra-auth-msal@4.0.1:
+    resolution: {integrity: sha512-8y9YDMYdMkgyrE0QOB9VkbA8RZCzeptVvHeW9/+7/b0s+NKB53m7URP5E91Lhd5+eESELPoNeonyOr0PpMsQEw==}
 
   ra-core@5.15.7:
     resolution: {integrity: sha512-27Fv/60kEtpu4JlVnb9h9wSPmawabBDNgrkIEigoVU7PXxOgTrVN/d5gY46gPBQx59il2qdAm//jpq5rLpImFg==}
@@ -5862,6 +5866,8 @@ snapshots:
   '@babel/runtime@7.29.13': {}
 
   '@babel/runtime@7.29.15': {}
+
+  '@babel/runtime@7.29.16': {}
 
   '@babel/runtime@7.29.7': {}
 
@@ -7157,7 +7163,7 @@ snapshots:
   '@testing-library/dom@10.4.0':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
       chalk: 4.1.2
@@ -10414,7 +10420,7 @@ snapshots:
       parchment: 3.0.0
       quill-delta: 5.1.0
 
-  ra-auth-msal@3.1.0(@mui/system@9.5.0(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@mui/utils@9.5.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1):
+  ra-auth-msal@4.0.1(@mui/system@9.5.0(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@mui/utils@9.5.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1):
     dependencies:
       '@azure/msal-browser': 3.23.0
       react-admin: 5.15.7(@mui/system@9.5.0(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1))(@mui/utils@9.5.0(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)
