@@ -122,6 +122,7 @@ describe('RichTextEditor', () => {
     render(<RichTextEditor {...defaultProps} />)
 
     const textbox = await screen.findByRole('textbox')
+
     expect(textbox).not.toHaveFocus()
 
     await user.click(screen.getByText('Label'))
@@ -138,7 +139,6 @@ describe('RichTextEditor', () => {
 
     const textbox = await screen.findByRole('textbox')
 
-    await user.click(textbox)
     await user.type(textbox, 'Hi')
 
     await waitFor(() => {
