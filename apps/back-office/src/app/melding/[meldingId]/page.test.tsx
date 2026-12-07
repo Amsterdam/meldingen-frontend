@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { formatDateString } from '@meldingen/utils'
@@ -44,12 +44,44 @@ describe('Page', () => {
     mockCookies({})
   })
 
-  it('shows not found when the melding does not exist', async () => {
-    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({}, { status: 404 })))
+  it('shows not found even when additional requests fail', async () => {
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({}, { status: 404 })),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ANSWERS, () => HttpResponse.json({}, { status: 500 })),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_NOTE, () => HttpResponse.json({}, { status: 500 })),
+    )
 
     await expect(Page({ params: Promise.resolve({ meldingId: '123' }) })).rejects.toThrow(
       'NEXT_HTTP_ERROR_FALLBACK;404',
     )
+  })
+
+  it('starts answers and notes before the main report request finishes', async () => {
+    const reportResponse = Promise.withResolvers<void>()
+    const answersHandler = vi.fn(() => HttpResponse.json(additionalQuestions))
+    const notesHandler = vi.fn(() => HttpResponse.json([]))
+
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, async () => {
+        await reportResponse.promise
+
+        return HttpResponse.json(melding)
+      }),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ANSWERS, answersHandler),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_NOTE, notesHandler),
+    )
+
+    const pagePromise = Page({ params: Promise.resolve({ meldingId: '123' }) })
+
+    try {
+      await waitFor(() => {
+        expect(answersHandler).toHaveBeenCalled()
+        expect(notesHandler).toHaveBeenCalled()
+      })
+    } finally {
+      reportResponse.resolve()
+      await pagePromise
+    }
   })
 
   it.each([403, 500])('throws when fetching the melding returns %s', async (status) => {
