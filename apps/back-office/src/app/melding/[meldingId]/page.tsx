@@ -28,14 +28,16 @@ export default async ({ params }: Props) => {
 
   const t = await getTranslations()
 
-  // Observe early failures while preserving the main report's 404/error handling.
-  const additionalDataPromise = Promise.allSettled([
+  const additionalDataPromise = Promise.all([
     getAdditionalQuestionsData(meldingId),
     getMeldingByMeldingIdNote({
       path: { melding_id: meldingId },
       query: { sort: '["created_at","DESC"]' },
     }),
   ])
+
+  // Observe early rejections; awaiting the original promise below still propagates them after the report check.
+  void additionalDataPromise.catch(() => undefined)
 
   const { data, error, response } = await getMeldingByMeldingId({ path: { melding_id: meldingId } })
 
@@ -45,16 +47,10 @@ export default async ({ params }: Props) => {
     throw new Error('Failed to fetch melding.', { cause: error })
   }
 
-  const [[additionalQuestionsResult, notesResult], { assets, assetsTerm }] = await Promise.all([
+  const [[additionalQuestions, { data: notes, error: notesError }], { assets, assetsTerm }] = await Promise.all([
     additionalDataPromise,
     getAssetsData(data, meldingId),
   ])
-
-  if (additionalQuestionsResult.status === 'rejected') throw additionalQuestionsResult.reason
-  if (notesResult.status === 'rejected') throw notesResult.reason
-
-  const additionalQuestions = additionalQuestionsResult.value
-  const { data: notes, error: notesError } = notesResult.value
 
   if (notesError) throw new Error('Failed to fetch notes.')
 
