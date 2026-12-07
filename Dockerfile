@@ -1,7 +1,7 @@
 #################################################
 ##                   BASE                       #
 #################################################
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -12,32 +12,47 @@ WORKDIR /app
 #################################################
 ##                   BUILD                      #
 #################################################
-FROM base AS build
+FROM base AS dependencies
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
-RUN pnpm build
+
+# BuildKit only builds the stages required by the selected target.
+FROM dependencies AS build_admin
+RUN pnpm build:admin
+
+FROM dependencies AS build_melding_form
+RUN pnpm build:mf
+
+FROM dependencies AS build_back_office
+RUN pnpm build:bo
 
 
 ################################################
 #                   ADMIN                      #
 ################################################
-FROM nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3 AS admin_meldingen
+FROM nginx:1.30.8-alpine-otel@sha256:76d35f4a6365f01ff6234bdd16652c2eeb054aff03b0b7135a825bd086c85b93 AS admin_meldingen
+
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+ENV OTEL_SERVICE_NAME=meldingen-frontend-admin
+ENV NGINX_ENVSUBST_FILTER="^(OTEL_EXPORTER_OTLP_ENDPOINT|OTEL_SERVICE_NAME)$"
 
 WORKDIR /usr/share/nginx/html
 
 RUN set -eux; \
+    sed -i "1i load_module modules/ngx_otel_module.so;" /etc/nginx/nginx.conf; \
+    chown -R nginx:nginx /etc/nginx/conf.d; \
     rm -rf ./*; \
     mkdir -p /var/cache/nginx; \
     chown -R nginx:nginx /var/cache/nginx; \
     touch /var/run/nginx.pid; \
     chown -R nginx:nginx /var/run/nginx.pid
 
-COPY --from=build /app/apps/admin/dist ./
-COPY ./default.conf /etc/nginx/conf.d/default.conf
+COPY --from=build_admin /app/apps/admin/dist ./
+COPY ./default.conf /etc/nginx/templates/default.conf.template
 
 USER nginx
 
-CMD exec nginx -g 'daemon off;'
+CMD ["nginx", "-g", "daemon off;"]
 EXPOSE 3001
 
 
@@ -67,12 +82,12 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=build /app/apps/melding-form/public ./apps/melding-form/public
+COPY --from=build_melding_form /app/apps/melding-form/public ./apps/melding-form/public
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=build --chown=nextjs:nodejs /app/apps/melding-form/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/apps/melding-form/.next/static ./apps/melding-form/.next/static
+COPY --from=build_melding_form --chown=nextjs:nodejs /app/apps/melding-form/.next/standalone ./
+COPY --from=build_melding_form --chown=nextjs:nodejs /app/apps/melding-form/.next/static ./apps/melding-form/.next/static
 
 USER nextjs
 
@@ -110,12 +125,12 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=build /app/apps/back-office/public ./apps/back-office/public
+COPY --from=build_back_office /app/apps/back-office/public ./apps/back-office/public
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=build --chown=nextjs:nodejs /app/apps/back-office/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/apps/back-office/.next/static ./apps/back-office/.next/static
+COPY --from=build_back_office --chown=nextjs:nodejs /app/apps/back-office/.next/standalone ./
+COPY --from=build_back_office --chown=nextjs:nodejs /app/apps/back-office/.next/static ./apps/back-office/.next/static
 
 USER nextjs
 
