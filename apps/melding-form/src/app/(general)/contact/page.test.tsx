@@ -30,19 +30,19 @@ describe('Page', () => {
   it('throws an error if list of static forms cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch static forms.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static forms.')
   })
 
   it('throws an error if no contact form is found', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM, () => HttpResponse.json([{ id: '123', type: 'not-contact' }])))
 
-    await expect(Page()).rejects.toThrowError('Contact form id not found.')
+    await expect(Page()).rejects.toThrow('Contact form id not found.')
   })
 
   it('throws an error if contact form data cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch contact form data.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static form data.')
   })
 
   it('throws an error if contact form label is not found', async () => {
@@ -59,7 +59,7 @@ describe('Page', () => {
       ),
     )
 
-    await expect(Page()).rejects.toThrowError('Contact form labels not found.')
+    await expect(Page()).rejects.toThrow('Contact form labels not found.')
   })
 
   it('prefills the form components with existing answers', async () => {

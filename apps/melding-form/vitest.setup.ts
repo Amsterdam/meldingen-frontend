@@ -7,6 +7,10 @@ import { client } from '@meldingen/api-client'
 
 import { server } from './src/mocks/node'
 
+vi.mock('next/cache', () => ({
+  cacheLife: vi.fn(),
+}))
+
 // In our unit tests, we use the translation key instead of the real translation.
 // We mock useTranslations and getTranslations to return a function (the 't' function in our code)
 // that just returns the key

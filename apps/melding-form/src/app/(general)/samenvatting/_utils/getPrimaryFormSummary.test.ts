@@ -22,7 +22,7 @@ describe('getPrimaryFormSummary', () => {
 
     const testFunction = async () => await getPrimaryFormSummary('')
 
-    await expect(testFunction).rejects.toThrowError('Failed to fetch static forms.')
+    await expect(testFunction).rejects.toThrow('Failed to fetch static forms.')
   })
 
   it('returns an error message when primary form id is not found', async () => {
@@ -39,7 +39,7 @@ describe('getPrimaryFormSummary', () => {
 
     const testFunction = async () => await getPrimaryFormSummary('')
 
-    await expect(testFunction).rejects.toThrowError('Primary form id not found.')
+    await expect(testFunction).rejects.toThrow('Primary form id not found.')
   })
 
   it('returns an error message when getStaticFormByStaticFormId returns an error', async () => {
@@ -51,6 +51,6 @@ describe('getPrimaryFormSummary', () => {
 
     const testFunction = async () => await getPrimaryFormSummary('')
 
-    await expect(testFunction).rejects.toThrowError('Failed to fetch primary form data.')
+    await expect(testFunction).rejects.toThrow('Failed to fetch static form data.')
   })
 })
