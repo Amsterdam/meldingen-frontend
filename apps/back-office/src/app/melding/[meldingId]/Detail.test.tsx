@@ -1,45 +1,20 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { render, screen } from '@testing-library/react'
-
-import type { MeldingAttachment } from './types'
 
 import { getFullNLAddress } from '../../_utils/getFullNLAddress'
 import { Detail } from './Detail'
 import { asset, melding } from '~/mocks/data'
 
-vi.mock('./_components/AttachmentPreview', () => ({
-  AttachmentPreview: ({
-    fileName,
-    id,
-    isLinkToSlider,
-    meldingId,
-  }: {
-    fileName: string
-    id: number
-    isLinkToSlider?: boolean
-    meldingId: number
-  }) =>
-    isLinkToSlider ? (
-      <a data-testid="attachment-preview" href={`/melding/${meldingId}/foto?id=${id}`}>
-        <span className="ams-visually-hidden">photo-link</span>
-        {fileName}
-      </a>
-    ) : (
-      <div data-testid="attachment-preview">{fileName}</div>
-    ),
+const { mockAttachmentSection } = vi.hoisted(() => ({
+  mockAttachmentSection: vi.fn<({ meldingId }: { meldingId: number }) => ReactNode>(),
+}))
+
+vi.mock('./_components/AttachmentSection', () => ({
+  AttachmentSection: mockAttachmentSection,
 }))
 
 type DetailProps = ComponentProps<typeof Detail>
-
-const createAttachment = (overrides: Partial<MeldingAttachment> = {}) => ({
-  blob: new Blob(['test-blob'], { type: 'image/jpeg' }),
-  createdAt: '2025-10-01T12:00:00Z',
-  id: 42,
-  originalFilename: 'IMG_0815.jpg',
-  updatedAt: '2025-10-01T12:00:00Z',
-  ...overrides,
-})
 
 const defaultProps = {
   additionalQuestionsWithMeldingText: [
@@ -49,7 +24,6 @@ const defaultProps = {
     { description: 'Description 3', key: '3', term: 'Term 3' },
   ],
   assets: [asset],
-  attachments: [createAttachment()],
   meldingData: [
     { description: '2023-10-01', key: 'created_at', term: 'Created at' },
     {
@@ -83,6 +57,10 @@ const defaultProps = {
 } satisfies DetailProps
 
 describe('Detail', () => {
+  beforeEach(() => {
+    mockAttachmentSection.mockImplementation(({ meldingId }) => <p>Attachments for {meldingId}</p>)
+  })
+
   it('renders the component', () => {
     render(<Detail {...defaultProps} />)
 
@@ -185,33 +163,34 @@ describe('Detail', () => {
     expect(screen.getByText('Normaal')).toBeInTheDocument()
 
     const urgencyLink = screen.getByRole('link', { name: 'Change urgency' })
+
     expect(urgencyLink).toBeInTheDocument()
 
     expect(screen.getByText('Labels')).toBeInTheDocument()
     expect(screen.getByText('Label')).toBeInTheDocument()
 
     const labelsLink = screen.getByRole('link', { name: 'Change labels' })
+
     expect(labelsLink).toBeInTheDocument()
   })
 
-  it('renders the attachments', () => {
+  it('renders the attachment section for the current report', () => {
     render(<Detail {...defaultProps} />)
 
-    const attachmentLink = screen.getByTestId('attachment-preview')
-
-    expect(screen.getByText('attachments.title', { selector: 'dt' })).toBeInTheDocument()
-    expect(attachmentLink).toBeInTheDocument()
-    expect(attachmentLink).toHaveAttribute('href', '/melding/123/foto?id=42')
-    expect(screen.getByTestId('attachment-preview')).toHaveTextContent('IMG_0815.jpg')
-    expect(screen.getByText('IMG_0815.jpg')).toBeInTheDocument()
+    expect(screen.getByText('Attachments for 123')).toBeInTheDocument()
   })
 
-  it('renders a no-data message when there are no attachments', () => {
-    const attachments: DetailProps['attachments'] = []
+  it('keeps report details visible while attachments are loading', () => {
+    const pendingAttachments = new Promise<never>(() => {})
 
-    render(<Detail {...defaultProps} attachments={attachments} />)
+    mockAttachmentSection.mockImplementation(() => {
+      throw pendingAttachments
+    })
 
-    expect(screen.getByText('attachments.title', { selector: 'dt' })).toBeInTheDocument()
-    expect(screen.getByText('attachments.no-data')).toBeInTheDocument()
+    render(<Detail {...defaultProps} />)
+
+    expect(screen.queryByText('Attachments for 123')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'title' })).toBeInTheDocument()
+    expect(screen.getByText('Test melding description')).toBeInTheDocument()
   })
 })

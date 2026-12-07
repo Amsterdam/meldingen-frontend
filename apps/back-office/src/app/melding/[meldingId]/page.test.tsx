@@ -1,5 +1,3 @@
-import type { ComponentProps } from 'react'
-
 import { render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
@@ -24,8 +22,6 @@ vi.mock('next-intl/server', async () => ({
   getTranslations: () =>
     vi.fn().mockImplementation((key, params) => (params ? `${key}: ${JSON.stringify(params)}` : key)),
 }))
-
-type DetailProps = ComponentProps<typeof Detail>
 
 describe('generateMetadata', () => {
   it('returns the correct metadata title', async () => {
@@ -74,18 +70,6 @@ describe('Page', () => {
     const params = Promise.resolve({ meldingId: '123' })
 
     await expect(Page({ params })).rejects.toThrow('Failed to fetch additional questions.')
-  })
-
-  it('throws an error when getMeldingByMeldingIdAttachments returns an error', async () => {
-    server.use(
-      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () =>
-        HttpResponse.json({ detail: 'Error message' }, { status: 500 }),
-      ),
-    )
-
-    const params = Promise.resolve({ meldingId: '123' })
-
-    await expect(Page({ params })).rejects.toThrow('Failed to fetch melding attachments.')
   })
 
   it('throws an error when getMeldingByMeldingIdAssets returns an error', async () => {
@@ -207,20 +191,11 @@ describe('Page', () => {
       },
     ]
 
-    const attachments = [
-      expect.objectContaining({
-        blob: expect.any(Blob),
-        id: 42,
-        originalFilename: 'IMG_0815.jpg',
-      }),
-    ] as DetailProps['attachments']
-
     expect(Detail).toHaveBeenCalledWith(
       {
         additionalQuestionsWithMeldingText: additionalQuestionsWithMeldingText,
         assets: [asset],
         assetsTerm: undefined,
-        attachments: attachments,
         contact: contact,
         location: location,
         meldingData: meldingData,

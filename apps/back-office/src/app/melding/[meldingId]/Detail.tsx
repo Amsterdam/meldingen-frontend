@@ -1,11 +1,10 @@
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import NextLink from 'next/link'
-import { Fragment } from 'react'
+import { Fragment, Suspense } from 'react'
 
 import { Column, Heading, Link, TabNavigation } from '@meldingen/ui'
 
-import type { MeldingAttachment } from './types'
 import type { AssetOutput, MeldingOutput } from '~/app/_api-client/proxy'
 
 import { AttachmentSection } from './_components/AttachmentSection'
@@ -25,7 +24,6 @@ type Props = {
   additionalQuestionsWithMeldingText: DescriptionListItem[]
   assets: AssetOutput[]
   assetsTerm?: string
-  attachments: MeldingAttachment[]
   contact?: DescriptionListItem[]
   location?: DescriptionListItem[]
   meldingData: MeldingDataItem[]
@@ -39,7 +37,6 @@ export const Detail = ({
   additionalQuestionsWithMeldingText,
   assets,
   assetsTerm,
-  attachments,
   contact,
   location,
   meldingData,
@@ -119,7 +116,9 @@ export const Detail = ({
             </Fragment>
           ))}
         </dl>
-        <AttachmentSection attachments={attachments} meldingId={meldingId} />
+        <Suspense>
+          <AttachmentSection meldingId={meldingId} />
+        </Suspense>
       </div>
     </PageWrapper>
   )

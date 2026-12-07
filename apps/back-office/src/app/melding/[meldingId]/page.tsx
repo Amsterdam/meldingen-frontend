@@ -5,7 +5,6 @@ import { getMeldingTitle } from './_utils/getMeldingTitle'
 import {
   getAdditionalQuestionsData,
   getAssetsData,
-  getAttachmentsData,
   getContactData,
   getLocationData,
   getMeldingData,
@@ -37,16 +36,14 @@ export default async ({ params }: Props) => {
     throw new Error('Failed to fetch melding.', { cause: error })
   }
 
-  const [additionalQuestions, attachments, { assets, assetsTerm }, { data: notes, error: notesError }] =
-    await Promise.all([
-      getAdditionalQuestionsData(meldingId),
-      getAttachmentsData(meldingId, 'thumbnail'),
-      getAssetsData(data, meldingId),
-      getMeldingByMeldingIdNote({
-        path: { melding_id: meldingId },
-        query: { sort: '["created_at","DESC"]' },
-      }),
-    ])
+  const [additionalQuestions, { assets, assetsTerm }, { data: notes, error: notesError }] = await Promise.all([
+    getAdditionalQuestionsData(meldingId),
+    getAssetsData(data, meldingId),
+    getMeldingByMeldingIdNote({
+      path: { melding_id: meldingId },
+      query: { sort: '["created_at","DESC"]' },
+    }),
+  ])
 
   if (notesError) throw new Error('Failed to fetch notes.')
 
@@ -69,7 +66,6 @@ export default async ({ params }: Props) => {
       additionalQuestionsWithMeldingText={additionalQuestionsWithMeldingText}
       assets={assets}
       assetsTerm={assetsTerm}
-      attachments={attachments}
       contact={contact}
       location={location}
       meldingData={meldingData}
