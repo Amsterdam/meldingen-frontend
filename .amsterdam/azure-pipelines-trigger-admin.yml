@@ -1,5 +1,5 @@
 # Import this pipeline as a GitHub-backed pipeline in Azure DevOps.
-name: frontend-form-$(Build.SourceBranchName)-$(Build.BuildId)
+name: frontend-admin-$(Build.SourceBranchName)-$(Build.BuildId)
 
 trigger:
   batch: true
@@ -8,14 +8,9 @@ trigger:
       - main
   paths:
     include:
-      - apps/melding-form/**
+      - apps/admin/**
       - libs/api-client/**
-      - libs/file-upload/**
-      - libs/form-renderer/**
-      - libs/map/**
-      - libs/markdown-to-html/**
-      - libs/ui/**
-      - libs/utils/**
+      - libs/form-builder/**
       - typings/**
       - package.json
       - pnpm-lock.yaml
@@ -25,12 +20,13 @@ trigger:
       - tsconfig.json
       - Dockerfile
       - .dockerignore
+      - default.conf
       - eslint.config.mjs
       - stylelint.config.mjs
       - .stylelintignore
       - .prettierrc
       - .prettierignore
-      - azure-pipelines-trigger-form.yml
+      - .amsterdam/azure-pipelines-trigger-admin.yml
 
 pr:
   autoCancel: true
@@ -39,14 +35,9 @@ pr:
       - main
   paths:
     include:
-      - apps/melding-form/**
+      - apps/admin/**
       - libs/api-client/**
-      - libs/file-upload/**
-      - libs/form-renderer/**
-      - libs/map/**
-      - libs/markdown-to-html/**
-      - libs/ui/**
-      - libs/utils/**
+      - libs/form-builder/**
       - typings/**
       - package.json
       - pnpm-lock.yaml
@@ -56,12 +47,13 @@ pr:
       - tsconfig.json
       - Dockerfile
       - .dockerignore
+      - default.conf
       - eslint.config.mjs
       - stylelint.config.mjs
       - .stylelintignore
       - .prettierrc
       - .prettierignore
-      - azure-pipelines-trigger-form.yml
+      - .amsterdam/azure-pipelines-trigger-admin.yml
   drafts: false
 
 resources:
@@ -75,7 +67,7 @@ extends:
   parameters:
     environment: ont # Tests and builds in the AzureDevops ont environment.
     apps:
-      - frontend-form
+      - frontend-admin
     pipelineRepository: SiaInfra
     applicationRepository: self
     test: true

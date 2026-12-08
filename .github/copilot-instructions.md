@@ -8,9 +8,9 @@ When reviewing a pull request, read [docs/code-conventions/directory-structure.m
 
 When adding, moving, or renaming files/folders, or introducing shared-library dependencies, check the affected apps' trigger pipelines:
 
-- [Melding Form](../azure-pipelines-trigger-form.yml)
-- [Admin](../azure-pipelines-trigger-admin.yml)
-- [Back Office](../azure-pipelines-trigger-backoffice.yml)
+- [Melding Form](../.amsterdam/azure-pipelines-trigger-form.yml)
+- [Admin](../.amsterdam/azure-pipelines-trigger-admin.yml)
+- [Back Office](../.amsterdam/azure-pipelines-trigger-backoffice.yml)
 
 Ensure both `trigger.paths.include` and `pr.paths.include` cover all relevant paths, including shared libraries and build/test configuration. Existing directory globs already cover new files and subfolders beneath them; add or update entries only where coverage is missing. Keep push and PR filters consistent, and do not include paths unrelated to the app.
 

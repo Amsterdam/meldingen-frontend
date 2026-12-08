@@ -1,5 +1,5 @@
 # Import this pipeline as a GitHub-backed pipeline in Azure DevOps.
-name: frontend-admin-$(Build.SourceBranchName)-$(Build.BuildId)
+name: frontend-backoffice-$(Build.SourceBranchName)-$(Build.BuildId)
 
 trigger:
   batch: true
@@ -8,9 +8,13 @@ trigger:
       - main
   paths:
     include:
-      - apps/admin/**
+      - apps/back-office/**
       - libs/api-client/**
-      - libs/form-builder/**
+      - libs/file-upload/**
+      - libs/form-renderer/**
+      - libs/markdown-to-html/**
+      - libs/ui/**
+      - libs/utils/**
       - typings/**
       - package.json
       - pnpm-lock.yaml
@@ -20,13 +24,12 @@ trigger:
       - tsconfig.json
       - Dockerfile
       - .dockerignore
-      - default.conf
       - eslint.config.mjs
       - stylelint.config.mjs
       - .stylelintignore
       - .prettierrc
       - .prettierignore
-      - azure-pipelines-trigger-admin.yml
+      - .amsterdam/azure-pipelines-trigger-backoffice.yml
 
 pr:
   autoCancel: true
@@ -35,9 +38,13 @@ pr:
       - main
   paths:
     include:
-      - apps/admin/**
+      - apps/back-office/**
       - libs/api-client/**
-      - libs/form-builder/**
+      - libs/file-upload/**
+      - libs/form-renderer/**
+      - libs/markdown-to-html/**
+      - libs/ui/**
+      - libs/utils/**
       - typings/**
       - package.json
       - pnpm-lock.yaml
@@ -47,13 +54,12 @@ pr:
       - tsconfig.json
       - Dockerfile
       - .dockerignore
-      - default.conf
       - eslint.config.mjs
       - stylelint.config.mjs
       - .stylelintignore
       - .prettierrc
       - .prettierignore
-      - azure-pipelines-trigger-admin.yml
+      - .amsterdam/azure-pipelines-trigger-backoffice.yml
   drafts: false
 
 resources:
@@ -67,7 +73,7 @@ extends:
   parameters:
     environment: ont # Tests and builds in the AzureDevops ont environment.
     apps:
-      - frontend-admin
+      - frontend-backoffice
     pipelineRepository: SiaInfra
     applicationRepository: self
     test: true
