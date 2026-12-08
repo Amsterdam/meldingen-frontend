@@ -38,7 +38,7 @@ export default async ({ searchParams }: Props) => {
     : { data: undefined }
   const classification = data?.[0]
 
-  const serviceLevelObjectiveTextFormatted = formatServiceLevelObjectiveText(classification)
+  const serviceLevelObjectiveTextFormatted = await formatServiceLevelObjectiveText(classification)
 
   const id = Array.isArray(idParam) ? idParam[0] : idParam
   const publicId = Array.isArray(public_id) ? public_id[0] : public_id
