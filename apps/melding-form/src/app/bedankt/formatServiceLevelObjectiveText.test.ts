@@ -1,5 +1,14 @@
 import { formatServiceLevelObjectiveText } from './formatServiceLevelObjectiveText'
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await vi.importActual<typeof import('next-intl')>('next-intl')
+  const { default: messages } = await import('../../../translations/nl.json')
+
+  return {
+    getTranslations: () => createTranslator({ locale: 'nl', messages, namespace: 'thanks.classification' }),
+  }
+})
+
 describe('formatServiceLevelObjectiveText', () => {
   it.each([
     { dayType: 'calendar_days', label: 'dagen' },
