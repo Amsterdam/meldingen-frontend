@@ -5,7 +5,6 @@ import { getMeldingTitle } from './_utils/getMeldingTitle'
 import {
   getAdditionalQuestionsData,
   getAssetsData,
-  getAttachmentsData,
   getContactData,
   getLocationData,
   getMeldingData,
@@ -29,6 +28,17 @@ export default async ({ params }: Props) => {
 
   const t = await getTranslations()
 
+  const additionalDataPromise = Promise.all([
+    getAdditionalQuestionsData(meldingId),
+    getMeldingByMeldingIdNote({
+      path: { melding_id: meldingId },
+      query: { sort: '["created_at","DESC"]' },
+    }),
+  ])
+
+  // Observe early rejections; awaiting the original promise below still propagates them after the report check.
+  void additionalDataPromise.catch(() => undefined)
+
   const { data, error, response } = await getMeldingByMeldingId({ path: { melding_id: meldingId } })
 
   if (response?.status === 404) notFound()
@@ -37,16 +47,10 @@ export default async ({ params }: Props) => {
     throw new Error('Failed to fetch melding.', { cause: error })
   }
 
-  const [additionalQuestions, attachments, { assets, assetsTerm }, { data: notes, error: notesError }] =
-    await Promise.all([
-      getAdditionalQuestionsData(meldingId),
-      getAttachmentsData(meldingId, 'thumbnail'),
-      getAssetsData(data, meldingId),
-      getMeldingByMeldingIdNote({
-        path: { melding_id: meldingId },
-        query: { sort: '["created_at","DESC"]' },
-      }),
-    ])
+  const [[additionalQuestions, { data: notes, error: notesError }], { assets, assetsTerm }] = await Promise.all([
+    additionalDataPromise,
+    getAssetsData(data, meldingId),
+  ])
 
   if (notesError) throw new Error('Failed to fetch notes.')
 
@@ -69,7 +73,6 @@ export default async ({ params }: Props) => {
       additionalQuestionsWithMeldingText={additionalQuestionsWithMeldingText}
       assets={assets}
       assetsTerm={assetsTerm}
-      attachments={attachments}
       contact={contact}
       location={location}
       meldingData={meldingData}

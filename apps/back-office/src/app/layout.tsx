@@ -5,6 +5,7 @@ import { HouseFillIcon, PlusCircleFillIcon } from '@amsterdam/design-system-reac
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import NextLink from 'next/link'
+import { Suspense } from 'react'
 
 import { Menu, Page } from '@meldingen/ui'
 
@@ -49,7 +50,7 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
             <Menu className="ams-page__area--menu" inWideWindow>
               {menuItems}
             </Menu>
-            {children}
+            <Suspense>{children}</Suspense>
           </Page>
         </body>
       </NextIntlClientProvider>
