@@ -3,7 +3,7 @@
 import { Button, Grid, Heading } from '@amsterdam/design-system-react'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect, useState, useTransition } from 'react'
+import { useActionState, useState, useTransition } from 'react'
 
 import type {
   ClassificationOutput,
@@ -103,14 +103,6 @@ export const MeldingForm = ({
     hasApiError: Boolean(apiError),
     validationErrorCount: validationErrors?.length ?? undefined,
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   const {
     classificationQueryDefaultValue,

@@ -61,34 +61,16 @@ const fetchClassifications = async () => {
 }
 
 const fetchExistingMelding = async (id: number) => {
-  const { data: existingMelding, error } = await getMeldingByMeldingId({ path: { melding_id: id } })
-
-  if (error) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(error)
-  }
+  const { data: existingMelding } = await getMeldingByMeldingId({ path: { melding_id: id } })
 
   return existingMelding
 }
 
 const fetchNote = async (meldingId: number) => {
-  const [{ data: notes, error: notesError }, { data: currentUser, error: currentUserError }] = await Promise.all([
+  const [{ data: notes }, { data: currentUser }] = await Promise.all([
     getMeldingByMeldingIdNote({ path: { melding_id: meldingId } }),
     getUserMe(),
   ])
-
-  if (notesError) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(notesError)
-  }
-
-  if (currentUserError) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(currentUserError)
-  }
 
   // Return the first note that belongs to the current user, if any
   // This prevents returning other users' notes, which the current user is not allowed to update

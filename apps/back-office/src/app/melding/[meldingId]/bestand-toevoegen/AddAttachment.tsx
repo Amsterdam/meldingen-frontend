@@ -34,12 +34,6 @@ export const MAX_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024
 const deleteAttachment = async (serverId: number) => {
   const { error } = await deleteAttachmentAction(serverId)
 
-  if (error) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(error)
-  }
-
   return { error }
 }
 
