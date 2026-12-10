@@ -13,12 +13,12 @@
     "type-check": "tsc --project ./tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@formio/js": "5.7.2",
+    "@formio/js": "5.7.3",
     "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2"
   },
   "devDependencies": {
-    "@formio/core": "2.9.2"
+    "@formio/core": "2.9.3"
   },
   "private": true
 }

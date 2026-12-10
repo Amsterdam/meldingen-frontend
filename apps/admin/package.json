@@ -19,17 +19,17 @@
     "@azure/msal-browser": "3.23.0",
     "keycloak-js": "26.2.5",
     "ra-auth-msal": "4.0.1",
-    "ra-data-simple-rest": "5.15.7",
-    "ra-i18n-polyglot": "5.15.7",
+    "ra-data-simple-rest": "5.15.8",
+    "ra-i18n-polyglot": "5.15.8",
     "ra-keycloak": "3.0.0",
-    "react-admin": "5.15.7",
-    "react-hook-form": "7.92.0",
+    "react-admin": "5.15.8",
+    "react-hook-form": "7.93.0",
     "react-router": "7.18.7",
     "react-router-dom": "7.18.7",
     "uber-json-schema-filter": "2.0.5"
   },
   "devDependencies": {
-    "@formio/core": "2.9.2",
-    "ra-core": "5.15.7"
+    "@formio/core": "2.9.3",
+    "ra-core": "5.15.8"
   }
 }
