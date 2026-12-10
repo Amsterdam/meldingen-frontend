@@ -12,5 +12,9 @@
     "test:watch": "vitest watch",
     "type-check": "tsc --project ./tsconfig.json --noEmit"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@opentelemetry/api": "~1.10.0",
+    "@opentelemetry/sdk-trace-base": "2.12.0"
+  }
 }

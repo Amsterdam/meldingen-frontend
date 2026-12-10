@@ -12,10 +12,6 @@ import {
   getUserMe,
 } from '~/app/_api-client/proxy'
 
-// TODO: Force dynamic rendering for now, because the api isn't accessible in the pipeline yet.
-// We can remove this when the api is deployed.
-export const dynamic = 'force-dynamic'
-
 const fetchPrimaryTextArea = async () => {
   const { data: staticFormsData, error: staticFormsError } = await getStaticForm()
 

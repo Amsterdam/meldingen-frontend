@@ -5,7 +5,6 @@ import { getMeldingTitle } from './_utils/getMeldingTitle'
 import {
   getAdditionalQuestionsData,
   getAssetsData,
-  getAttachmentsData,
   getContactData,
   getLocationData,
   getMeldingData,
@@ -29,6 +28,17 @@ export default async ({ params }: Props) => {
 
   const t = await getTranslations()
 
+  const additionalDataPromise = Promise.all([
+    getAdditionalQuestionsData(meldingId),
+    getMeldingByMeldingIdNote({
+      path: { melding_id: meldingId },
+      query: { sort: '["created_at","DESC"]' },
+    }),
+  ])
+
+  // Observe early rejections; awaiting the original promise below still propagates them after the report check.
+  void additionalDataPromise.catch(() => undefined)
+
   const { data, error, response } = await getMeldingByMeldingId({ path: { melding_id: meldingId } })
 
   if (response?.status === 404) notFound()
@@ -37,7 +47,12 @@ export default async ({ params }: Props) => {
     throw new Error('Failed to fetch melding.', { cause: error })
   }
 
-  const additionalQuestions = await getAdditionalQuestionsData(meldingId)
+  const [[additionalQuestions, { data: notes, error: notesError }], { assets, assetsTerm }] = await Promise.all([
+    additionalDataPromise,
+    getAssetsData(data, meldingId),
+  ])
+
+  if (notesError) throw new Error('Failed to fetch notes.')
 
   const additionalQuestionsWithMeldingText = [
     {
@@ -48,26 +63,16 @@ export default async ({ params }: Props) => {
     ...additionalQuestions,
   ]
 
-  const attachments = await getAttachmentsData(meldingId, 'thumbnail')
   const contact = getContactData(data, t)
   const location = getLocationData(data, t)
   const meldingData = getMeldingData(data, t)
-  const { assets, assetsTerm } = await getAssetsData(data, meldingId)
   const overviewHref = await getOverviewHref()
-
-  const { data: notes, error: notesError } = await getMeldingByMeldingIdNote({
-    path: { melding_id: meldingId },
-    query: { sort: '["created_at","DESC"]' },
-  })
-
-  if (notesError) throw new Error('Failed to fetch notes.')
 
   return (
     <Detail
       additionalQuestionsWithMeldingText={additionalQuestionsWithMeldingText}
       assets={assets}
       assetsTerm={assetsTerm}
-      attachments={attachments}
       contact={contact}
       location={location}
       meldingData={meldingData}

@@ -35,15 +35,12 @@ export const Footer = () => {
       </PageFooter.Spotlight>
 
       <PageFooter.Menu className={styles.footerMenu}>
-        <PageFooter.MenuLink
-          className={styles.footerMenuLink}
-          href="https://www.amsterdam.nl/overdezesite/?pk_vid=f2d9fee8ef03552e1791968177bd306b"
-        >
+        <PageFooter.MenuLink className={styles.footerMenuLink} href="https://www.amsterdam.nl/overdezesite">
           {t('about')}
         </PageFooter.MenuLink>
         <PageFooter.MenuLink
           className={styles.footerMenuLink}
-          href="https://www.amsterdam.nl/privacy/specifieke/privacyverklaringen-wonen/meldingen-overlast-privacy/?pk_vid=f2d9fee8ef03552e1791968196bd306b"
+          href="https://www.amsterdam.nl/privacy/specifieke/privacyverklaringen-wonen/meldingen-overlast-privacy"
         >
           {t('privacy')}
         </PageFooter.MenuLink>

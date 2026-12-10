@@ -26,3 +26,17 @@ test('shows the Melding Form not-found page for an unknown URL', async ({ page }
   await expect(reportLink).toBeVisible()
   await expect(reportLink).toHaveAttribute('href', /^\/#/)
 })
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('renders request-dependent content without streaming scripts', async ({ page }) => {
+    const t = translations['cookie-storing']
+    const response = await page.goto('cookie-storing')
+    const main = page.getByRole('main')
+
+    expect(response?.status()).toBe(200)
+    await expect(main.getByRole('heading', { exact: true, level: 1, name: t.title })).toBeVisible()
+    await expect(main.getByRole('link', { exact: true, name: t.link })).toBeVisible()
+  })
+})
