@@ -1,8 +1,10 @@
-import type { Layer, Map, MarkerClusterGroup } from 'leaflet'
+import type { Layer, Map } from 'leaflet'
+import type { MarkerCluster } from 'leaflet.markercluster'
 import type { RefObject } from 'react'
 
 import { renderHook } from '@testing-library/react'
 import L from 'leaflet'
+import { MarkerClusterGroup as LeafletMarkerClusterGroup } from 'leaflet.markercluster'
 
 import type { Feature } from '@meldingen/api-client'
 
@@ -72,7 +74,7 @@ describe('useAddMarkersToMap', () => {
 
     renderHook(() => useAddMarkersToMap({ ...defaultProps, features: invalidFeatures }))
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers()
+    const markers = (mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup).getLayers()
 
     expect(markers.length).toBe(0)
   })
@@ -81,8 +83,7 @@ describe('useAddMarkersToMap', () => {
     renderHook(() => useAddMarkersToMap({ ...defaultProps, features: containerAssets }))
 
     expect(mockMarkerLayerRef.current).not.toBeNull()
-    // Should be a marker cluster group
-    expect(typeof mockMarkerLayerRef.current?.addTo).toBe('function')
+    expect(mockMarkerLayerRef.current).toBeInstanceOf(LeafletMarkerClusterGroup)
   })
 
   it('marks a cluster as active when it contains a selected feature', () => {
@@ -94,9 +95,9 @@ describe('useAddMarkersToMap', () => {
       }),
     )
 
-    const markerClusterGroup = mockMarkerLayerRef.current as unknown as MarkerClusterGroup & {
+    const markerClusterGroup = mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup & {
       options: {
-        iconCreateFunction: (cluster: L.MarkerCluster) => L.DivIcon
+        iconCreateFunction: (cluster: MarkerCluster) => L.DivIcon
       }
     }
     const markers = markerClusterGroup.getLayers() as unknown as L.Marker[]
@@ -104,7 +105,7 @@ describe('useAddMarkersToMap', () => {
       getAllChildMarkers: () => markers,
       getChildCount: () => markers.length,
       options: {},
-    } as unknown as L.MarkerCluster)
+    } as unknown as MarkerCluster)
 
     expect(icon.options.className).toBe('meldingen-cluster active')
   })
@@ -118,7 +119,9 @@ describe('useAddMarkersToMap', () => {
 
     renderHook(() => useAddMarkersToMap({ ...defaultProps, features: containerAssets }))
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers() as unknown as L.Marker[]
+    const markers = (
+      mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup
+    ).getLayers() as unknown as L.Marker[]
     const firstMarker = markers[0]
 
     firstMarker.fire('add')
@@ -134,7 +137,9 @@ describe('useAddMarkersToMap', () => {
 
     renderHook(() => useAddMarkersToMap({ ...defaultProps, features: containerAssets }))
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers() as unknown as L.Marker[]
+    const markers = (
+      mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup
+    ).getLayers() as unknown as L.Marker[]
     const firstMarker = markers[0]
 
     expect(() => firstMarker.fire('add')).not.toThrow()
@@ -158,7 +163,7 @@ describe('useAddMarkersToMap', () => {
       }),
     )
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers()
+    const markers = (mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup).getLayers()
     const firstMarker = markers[1] // For some reason the first marker is second in this array
 
     firstMarker.fire('click')
@@ -180,7 +185,7 @@ describe('useAddMarkersToMap', () => {
       }),
     )
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers()
+    const markers = (mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup).getLayers()
     const firstMarker = markers[1] // For some reason the first marker is second in this array
 
     firstMarker.fire('click')
@@ -207,7 +212,7 @@ describe('useAddMarkersToMap', () => {
       }),
     )
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers()
+    const markers = (mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup).getLayers()
     const firstMarker = markers[1] // For some reason the first marker is second in this array
 
     firstMarker.fire('click')
@@ -232,7 +237,7 @@ describe('useAddMarkersToMap', () => {
       }),
     )
 
-    const markers = (mockMarkerLayerRef.current as unknown as MarkerClusterGroup).getLayers()
+    const markers = (mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup).getLayers()
     const firstMarker = markers[1] // For some reason the first marker is second in this array
 
     firstMarker.fire('click')
@@ -251,7 +256,7 @@ describe('createClusterIcon', () => {
     const mockCluster = {
       getChildCount: () => 7,
       options: {},
-    } as unknown as L.MarkerCluster
+    } as unknown as MarkerCluster
 
     const icon = createClusterIcon(mockCluster)
 
