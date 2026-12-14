@@ -65,10 +65,10 @@ export const authSchema = z
 
 export const serverSchema = z.object({
   NEXT_INTERNAL_BACKEND_BASE_URL: z.string(),
+  NEXT_PUBLIC_MELDING_FORM_BASE_URL: z.string().check(z.minLength(1)),
 })
 
 export const clientSchema = z.object({
-  NEXT_PUBLIC_BACKEND_BASE_URL: z.string(),
+  NEXT_PUBLIC_BACKEND_BASE_URL: z.string().check(z.minLength(1)),
   NEXT_PUBLIC_BASE_PATH: z.string(),
-  NEXT_PUBLIC_MELDING_FORM_BASE_URL: z.string(),
 })

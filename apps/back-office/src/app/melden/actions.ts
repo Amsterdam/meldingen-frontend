@@ -20,7 +20,7 @@ import {
   postMeldingByMeldingIdNote,
 } from '~/app/_api-client/proxy'
 import { MAX_NOTE_LENGTH, URGENCY_VALUES } from '~/constants'
-import { getClientEnv } from '~/env/client'
+import { getServerEnv } from '~/env/server'
 
 export type ArgsType = {
   existingId?: number
@@ -174,5 +174,5 @@ export const postMeldingForm = async (
     token,
   })
 
-  redirect(`${getClientEnv().NEXT_PUBLIC_MELDING_FORM_BASE_URL}/back-office-entry?${params}`)
+  redirect(`${getServerEnv().NEXT_PUBLIC_MELDING_FORM_BASE_URL}/back-office-entry?${params}`)
 }
