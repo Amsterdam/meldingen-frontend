@@ -14,6 +14,8 @@ services:
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-frontend}:${VERSION:-latest}
     env_file:
       - ./apps/melding-form/.env
+    environment:
+      NEXT_INTERNAL_BACKEND_BASE_URL: http://meldingen:8000
     build:
       context: .
       target: melding_form_meldingen
@@ -25,6 +27,11 @@ services:
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-frontend-back-office}:${VERSION:-latest}
     env_file:
       - ./apps/back-office/.env
+    environment:
+      NEXT_INTERNAL_BACKEND_BASE_URL: http://meldingen:8000
+      KEYCLOAK_JWKS_URL: http://keycloak:8002/realms/meldingen/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URL: http://keycloak:8002/realms/meldingen/protocol/openid-connect/token
+      KEYCLOAK_USERINFO_URL: http://keycloak:8002/realms/meldingen/protocol/openid-connect/userinfo
     build:
       context: .
       target: back_office_meldingen

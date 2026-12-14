@@ -145,6 +145,20 @@ docker compose up -d
 
 The apps are available on the same ports as in local development (see table above).
 
+Compose loads each app's `.env` file and overrides only server-side backend and
+Keycloak URLs with Docker service hostnames (`meldingen` and `keycloak`).
+Keep localhost URLs in the app environment files for native development;
+browser-facing URLs remain unchanged in Docker.
+
+After changing Compose environment settings, recreate the affected containers:
+
+```sh
+docker compose up -d --no-deps melding-form back-office
+```
+
+Client variables are embedded at build time, so changing `NEXT_PUBLIC_*` values
+used by the browser also requires rebuilding the images.
+
 ## Repository layout
 
 This repository is a monorepo.
