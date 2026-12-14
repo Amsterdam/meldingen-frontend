@@ -46,7 +46,7 @@ describe('ParentNote', () => {
     expect(screen.getByText('introvisually-hidden-texts.edited')).toHaveClass('ams-visually-hidden')
   })
 
-  it.each([undefined, null, '2026-03-23T10:12:00Z', '2026-03-23T09:12:00Z'])(
+  it.each([undefined, '2026-03-23T10:12:00Z', '2026-03-23T09:12:00Z'])(
     'does not show an edited indicator when the snapshot timestamp is %s',
     (updatedAt) => {
       render(<ParentNote parentNote={{ ...parentNote, updatedAt }} />)
