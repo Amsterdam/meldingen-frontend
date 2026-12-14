@@ -1,0 +1,80 @@
+# Import this pipeline as a GitHub-backed pipeline in Azure DevOps.
+name: frontend-backoffice-$(Build.SourceBranchName)-$(Build.BuildId)
+
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - apps/back-office/**
+      - libs/api-client/**
+      - libs/file-upload/**
+      - libs/form-renderer/**
+      - libs/markdown-to-html/**
+      - libs/ui/**
+      - libs/utils/**
+      - typings/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
+      - .nvmrc
+      - tsconfig.json
+      - Dockerfile
+      - .dockerignore
+      - eslint.config.mjs
+      - stylelint.config.mjs
+      - .stylelintignore
+      - .prettierrc
+      - .prettierignore
+      - .amsterdam/azure-pipelines-trigger-backoffice.yml
+
+pr:
+  autoCancel: true
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - apps/back-office/**
+      - libs/api-client/**
+      - libs/file-upload/**
+      - libs/form-renderer/**
+      - libs/markdown-to-html/**
+      - libs/ui/**
+      - libs/utils/**
+      - typings/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
+      - .nvmrc
+      - tsconfig.json
+      - Dockerfile
+      - .dockerignore
+      - eslint.config.mjs
+      - stylelint.config.mjs
+      - .stylelintignore
+      - .prettierrc
+      - .prettierignore
+      - .amsterdam/azure-pipelines-trigger-backoffice.yml
+  drafts: false
+
+resources:
+  repositories:
+    - repository: SiaInfra
+      type: git
+      name: AMS-PRJ-SIA/AMS-PRJ-SIA
+
+extends:
+  template: /pipelines/apps/build/templates/build-n-test.yaml@SiaInfra
+  parameters:
+    environment: ont # Tests and builds in the AzureDevops ont environment.
+    apps:
+      - frontend-backoffice
+    pipelineRepository: SiaInfra
+    applicationRepository: self
+    test: true
+    updateDeploymentTag: ${{ ne(variables['Build.Reason'], 'PullRequest') }}
