@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   basePath: process.env.NEXT_PUBLIC_BASE_PATH,
   cacheComponents: true,
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  experimental: {
+    instantInsights: {
+      validationLevel: 'manual-warning',
+    },
+  },
   output: 'standalone',
   partialPrefetching: true,
 }

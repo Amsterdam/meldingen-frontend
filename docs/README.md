@@ -25,3 +25,13 @@ graph TD
     BFE <-.-> EXT["Extern"]
     AFE <-.-> FB["Functioneel beheer"]
 ```
+
+## Instant-navigation validation (Next.js)
+
+With `cacheComponents: true`, Next.js validates pages for instant navigation in development by default.
+Both the Melding Form and Back Office make this validation opt-in with
+`experimental.instantInsights.validationLevel: 'manual-warning'` in their
+[Melding Form config](../apps/melding-form/next.config.ts) and
+[Back Office config](../apps/back-office/next.config.ts), instead of adding
+`export const instant = false` to every page.
+To validate a specific page, add `export const instant = true` to its Server Component module.

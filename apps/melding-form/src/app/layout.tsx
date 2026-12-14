@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react'
 
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Suspense } from 'react'
 
 import { client } from '@meldingen/api-client'
 
@@ -10,10 +11,6 @@ import { ApiClientInitializer } from './ApiClientInitializer'
 import { serverEnv } from '~/env/server'
 
 import './global.css'
-
-// Opt out of a validation insight or error telling you a route won't render instantly
-// Remove it once all pages are aligned with Cache Components
-export const instant = false
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('metadata')
@@ -37,7 +34,9 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
     <html dir="ltr" lang={locale}>
       <ApiClientInitializer />
       <NextIntlClientProvider>
-        <body className="ams-theme">{children}</body>
+        <body className="ams-theme">
+          <Suspense>{children}</Suspense>
+        </body>
       </NextIntlClientProvider>
     </html>
   )
