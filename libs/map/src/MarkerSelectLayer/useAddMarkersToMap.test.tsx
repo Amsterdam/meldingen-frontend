@@ -2,7 +2,7 @@ import type { Layer, Map } from 'leaflet'
 import type { MarkerCluster } from 'leaflet.markercluster'
 import type { RefObject } from 'react'
 
-import { renderHook } from '@testing-library/react'
+import { act, fireEvent, renderHook } from '@testing-library/react'
 import L from 'leaflet'
 import { MarkerClusterGroup as LeafletMarkerClusterGroup } from 'leaflet.markercluster'
 
@@ -86,6 +86,92 @@ describe('useAddMarkersToMap', () => {
     expect(mockMarkerLayerRef.current).toBeInstanceOf(LeafletMarkerClusterGroup)
   })
 
+  it('keeps an expanded cluster open when selecting and deselecting its assets', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    )
+    vi.stubGlobal('SVGGeometryElement', class extends SVGElement {})
+    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: vi.fn() })
+    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] })
+
+    const mapContainer = document.createElement('div')
+
+    Object.defineProperties(mapContainer, {
+      clientHeight: { value: 600 },
+      clientWidth: { value: 800 },
+    })
+
+    const map = L.map(mapContainer, {
+      center: [52.3, 4.9],
+      maxZoom: 16,
+      renderer: new L.SVG(),
+      zoom: 16,
+    })
+    const features: Feature[] = containerAssets.map((feature) => ({
+      ...feature,
+      geometry: { coordinates: [4.9, 52.3], type: 'Point' },
+    }))
+    const markerLayerRef: RefObject<Layer | null> = { current: null }
+    const onSelectedMarkersChange = vi.fn<(selection: Feature[]) => void>()
+    const { rerender, unmount } = renderHook(
+      ({ selectedMarkers }: { selectedMarkers: Feature[] }) =>
+        useAddMarkersToMap({
+          ...defaultProps,
+          features,
+          map,
+          markerLayerRef,
+          onSelectedMarkersChange: (selection) => onSelectedMarkersChange(selection),
+          selectedMarkers,
+        }),
+      { initialProps: { selectedMarkers: [] as Feature[] } },
+    )
+
+    try {
+      const group = markerLayerRef.current as Layer & LeafletMarkerClusterGroup
+      const markers = group.getLayers() as unknown as L.Marker[]
+      const cluster = group.getVisibleParent(markers[0]) as unknown as MarkerCluster
+      const onUnspiderfied = vi.fn()
+
+      group.on('unspiderfied', onUnspiderfied)
+      act(() => {
+        cluster.spiderfy()
+        vi.runAllTimers()
+      })
+
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+
+      fireEvent.click(markers[0].getElement()!)
+      const selection = onSelectedMarkersChange.mock.lastCall![0]
+
+      rerender({ selectedMarkers: selection })
+
+      expect(markerLayerRef.current).toBe(group)
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(onUnspiderfied).not.toHaveBeenCalled()
+      expect(markers[0].getIcon().options.iconSize).toEqual([60, 60])
+      expect(cluster.getElement()).toHaveClass('active')
+
+      fireEvent.click(markers[0].getElement()!)
+      expect(onSelectedMarkersChange).toHaveBeenLastCalledWith([])
+      rerender({ selectedMarkers: [] })
+
+      expect(markerLayerRef.current).toBe(group)
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(onUnspiderfied).not.toHaveBeenCalled()
+      expect(markers[0].getIcon().options.iconSize).toEqual([44, 44])
+      expect(cluster.getElement()).not.toHaveClass('active')
+    } finally {
+      unmount()
+      map.remove()
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(Element.prototype, 'animate')
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    }
+  })
+
   it('marks a cluster as active when it contains a selected feature', () => {
     renderHook(() =>
       useAddMarkersToMap({
@@ -117,7 +203,8 @@ describe('useAddMarkersToMap', () => {
 
     const getElementSpy = vi.spyOn(L.Marker.prototype, 'getElement').mockReturnValue(img)
 
-    renderHook(() => useAddMarkersToMap({ ...defaultProps, features: containerAssets }))
+    const props = { ...defaultProps, features: containerAssets }
+    const { rerender } = renderHook((hookProps) => useAddMarkersToMap(hookProps), { initialProps: props })
 
     const markers = (
       mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup
@@ -125,6 +212,12 @@ describe('useAddMarkersToMap', () => {
     const firstMarker = markers[0]
 
     firstMarker.fire('add')
+    img.dispatchEvent(new Event('error'))
+
+    expect(img.src).toContain('/asset-fallback.svg')
+
+    rerender({ ...props, selectedMarkers: [containerAssets[0]] })
+    img.src = '/container/rest.svg'
     img.dispatchEvent(new Event('error'))
 
     expect(img.src).toContain('/asset-fallback.svg')
