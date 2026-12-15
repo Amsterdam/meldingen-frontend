@@ -36,10 +36,10 @@ Validation errors include Zod feedback identifying invalid variables and the rea
 Server variables are validated by the server environment module and at server
 startup; they are also needed by builds that evaluate server code.
 
-| Variable                            | Required | Purpose                                                |
-| ----------------------------------- | -------- | ------------------------------------------------------ |
-| `NEXT_INTERNAL_BACKEND_BASE_URL`    | Yes      | Backend URL for server API requests                    |
-| `NEXT_PUBLIC_MELDING_FORM_BASE_URL` | Yes      | Public Melding Form URL used for server-side redirects |
+| Variable                         | Required | Purpose                                                |
+| -------------------------------- | -------- | ------------------------------------------------------ |
+| `NEXT_INTERNAL_BACKEND_BASE_URL` | Yes      | Backend URL for server API requests                    |
+| `MELDING_FORM_BASE_URL`          | Yes      | Public Melding Form URL used for server-side redirects |
 
 ## Caches
 

@@ -23,7 +23,7 @@ export const GET = async (request: NextRequest) => {
   const token = searchParams.get('token')
 
   // request.nextUrl.origin returns the internal server address, not the public URL, so we use an env var instead.
-  const origin = serverEnv.NEXT_PUBLIC_MELDING_FORM_BASE_URL
+  const origin = serverEnv.MELDING_FORM_BASE_URL
 
   // If id or token is missing, redirect to the home page
   if (!id || !token) {

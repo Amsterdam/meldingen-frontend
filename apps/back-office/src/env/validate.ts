@@ -1,4 +1,4 @@
-import * as z from 'zod/mini'
+import * as z from 'zod'
 
 import { authSchema, clientSchema, serverSchema } from './schema'
 

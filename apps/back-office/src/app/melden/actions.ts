@@ -174,5 +174,5 @@ export const postMeldingForm = async (
     token,
   })
 
-  redirect(`${getServerEnv().NEXT_PUBLIC_MELDING_FORM_BASE_URL}/back-office-entry?${params}`)
+  redirect(`${getServerEnv().MELDING_FORM_BASE_URL}/back-office-entry?${params}`)
 }

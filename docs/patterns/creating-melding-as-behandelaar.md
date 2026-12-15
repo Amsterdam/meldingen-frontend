@@ -63,7 +63,7 @@ Route Handlers do not pass through `layout.tsx`, so the API client is not config
 
 ### `request.nextUrl.origin` is the internal address in production
 
-Inside a Route Handler, `request.nextUrl.origin` resolves to the internal server address, not the public-facing URL. The route handler uses `NEXT_PUBLIC_MELDING_FORM_BASE_URL` for all redirects instead of `request.nextUrl.origin`. Despite its name, this variable is only consumed on the server and is validated in the server schema.
+Inside a Route Handler, `request.nextUrl.origin` resolves to the internal server address, not the public-facing URL. The route handler uses `MELDING_FORM_BASE_URL` for all redirects instead of `request.nextUrl.origin`.
 
 ### Back-office mode is tracked by a cookie, not by URL
 

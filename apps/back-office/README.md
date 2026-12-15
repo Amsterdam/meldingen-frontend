@@ -28,12 +28,12 @@ Validation errors include Zod feedback identifying invalid variables and the rea
 Server and authentication variables are validated at server startup. Server
 variables are also needed by builds that evaluate server code.
 
-| Variable                            | Required | Purpose                                                                |
-| ----------------------------------- | -------- | ---------------------------------------------------------------------- |
-| `NEXT_INTERNAL_BACKEND_BASE_URL`    | Yes      | Backend URL for server API requests and upload proxy                   |
-| `NEXT_PUBLIC_MELDING_FORM_BASE_URL` | Yes      | Publicly reachable melding-form URL used by the report-creation action |
-| `NEXTAUTH_URL`                      | Yes      | Public Back Office URL used by NextAuth                                |
-| `NEXTAUTH_SECRET`                   | Yes      | NextAuth session secret; never commit this value                       |
+| Variable                         | Required | Purpose                                                                |
+| -------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `NEXT_INTERNAL_BACKEND_BASE_URL` | Yes      | Backend URL for server API requests and upload proxy                   |
+| `MELDING_FORM_BASE_URL`          | Yes      | Publicly reachable melding-form URL used by the report-creation action |
+| `NEXTAUTH_URL`                   | Yes      | Public Back Office URL used by NextAuth                                |
+| `NEXTAUTH_SECRET`                | Yes      | NextAuth session secret; never commit this value                       |
 
 Configure at least one complete authentication provider group. If any variable
 from a group is supplied, all variables in that group must be supplied.
