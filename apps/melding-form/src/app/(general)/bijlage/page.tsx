@@ -43,10 +43,12 @@ export default async () => {
       serverId: id,
     })) ?? []
 
+  // The upload hook initializes from files only once, so refreshed metadata must remount it.
   return (
     <Attachments
       files={attachments}
       formData={filteredAttachmentsForm}
+      key={`${meldingId}:${attachments.map(({ serverId }) => serverId).join(',')}`}
       meldingId={parseInt(meldingId, 10)}
       token={token}
     />

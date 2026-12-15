@@ -73,3 +73,6 @@ the image from the backend. Tokens are not included in image URLs, and thumbnail
 requests and responses use `no-store` to prevent caching report-specific images.
 Failed previews are logged; filenames and controls remain available. Newly selected
 files still use local object URLs for their previews.
+
+Continuing from the attachment step invalidates its cached page, so back navigation
+loads the current attachment list, including uploads and deletions.

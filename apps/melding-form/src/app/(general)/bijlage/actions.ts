@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
@@ -22,6 +23,8 @@ export const submitAttachmentsForm = async () => {
   })
 
   if (error) return { apiError: error }
+
+  revalidatePath('/bijlage')
 
   return redirect(`/contact#${TOP_ANCHOR_ID}`)
 }
