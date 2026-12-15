@@ -12,10 +12,11 @@ import type {
   GetMeldingByMeldingIdAnswersMelderResponses,
 } from '@meldingen/api-client'
 
-import { getFormClassificationByClassificationId, getMeldingByMeldingIdAnswersMelder } from '@meldingen/api-client'
+import { getMeldingByMeldingIdAnswersMelder } from '@meldingen/api-client'
 
 import { isPanelComponentOutput } from '../../../_utils'
 import { getFilteredAnswersByKey } from '../../../_utils/conditions'
+import { getCachedFormByClassificationId } from '../../../_utils/getCachedFormByClassificationId'
 import { setDateComponentOptions } from './_utils'
 import {
   AFTER_ADDITIONAL_QUESTIONS_PATH,
@@ -100,17 +101,13 @@ export default async ({ params }: Props) => {
   const meldingId = cookieStore.get(COOKIES.ID)!.value
   const token = cookieStore.get(COOKIES.TOKEN)!.value
 
-  const [{ data, error }, { data: answers, error: answersError }] = await Promise.all([
-    getFormClassificationByClassificationId({
-      path: { classification_id: classificationId },
-    }),
+  const [data, { data: answers, error: answersError }] = await Promise.all([
+    getCachedFormByClassificationId(classificationId),
     getMeldingByMeldingIdAnswersMelder({
       path: { melding_id: parseInt(meldingId, 10) },
       query: { token },
     }),
   ])
-
-  if (error) throw new Error('Failed to fetch form by classification.')
 
   // Get current panel components
   const currentPanelIndex = data.components.findIndex((component) => component.key === panelId)

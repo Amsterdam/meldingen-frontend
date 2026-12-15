@@ -95,6 +95,56 @@ describe('Page', () => {
   })
 
   describe('prefilling additional questions for different component types', () => {
+    it('fetches current answers again when revisiting a panel with the same classification', async () => {
+      const questionId = additionalQuestions[0].question.id
+      let answerRequests = 0
+
+      server.use(
+        http.get(ENDPOINTS.GET_FORM_CLASSIFICATION_BY_CLASSIFICATION_ID, () =>
+          HttpResponse.json({
+            components: [
+              {
+                components: [{ key: 'question-1', question: questionId, type: 'textfield' }],
+                key: 'panel-1',
+                title: 'Panel 1',
+                type: 'panel',
+              },
+            ],
+          }),
+        ),
+        http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ANSWERS_MELDER, () => {
+          answerRequests += 1
+
+          return HttpResponse.json([
+            {
+              id: 1,
+              question: { id: questionId, key: 'question-1' },
+              text: answerRequests === 1 ? 'Original answer' : 'Updated answer',
+              type: 'text',
+            },
+          ])
+        }),
+      )
+
+      render(await Page(defaultProps))
+      render(await Page(defaultProps))
+
+      expect(answerRequests).toBe(2)
+      expect(AdditionalQuestions).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          formComponents: [expect.objectContaining({ defaultValue: 'Original answer', key: 'question-1' })],
+        }),
+        undefined,
+      )
+      expect(AdditionalQuestions).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          formComponents: [expect.objectContaining({ defaultValue: 'Updated answer', key: 'question-1' })],
+        }),
+        undefined,
+      )
+    })
+
     it('renders the AdditionalQuestions component with prefilled text components', async () => {
       const formData = {
         components: [
