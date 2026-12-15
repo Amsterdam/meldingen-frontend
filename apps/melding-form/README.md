@@ -76,3 +76,8 @@ files still use local object URLs for their previews.
 
 Continuing from the attachment step invalidates its cached page, so back navigation
 loads the current attachment list, including uploads and deletions.
+
+The JavaScript-unavailable alert uses a native `noscript` fallback. Slow script
+loading does not trigger the alert. Existing filenames, thumbnail images, and the
+attachment count are visible in the server-rendered HTML, before hydration.
+Only the upload and delete controls wait for hydration.

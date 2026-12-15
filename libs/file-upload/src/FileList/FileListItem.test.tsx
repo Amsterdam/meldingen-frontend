@@ -41,6 +41,14 @@ describe('FileListItem', () => {
     expect(fileName).toBeInTheDocument()
   })
 
+  it('applies the action button class only to the control, not the attachment content', () => {
+    render(<FileListItem {...defaultProps} actionButtonClassName="requires-hydration" />)
+
+    expect(screen.getByRole('button', { name: 'Verwijderen sample.txt' })).toHaveClass('requires-hydration')
+    expect(screen.getByRole('listitem')).not.toHaveClass('requires-hydration')
+    expect(screen.getByRole('presentation').closest('.requires-hydration')).toBeNull()
+  })
+
   it('renders an image with the correct src', () => {
     render(<FileListItem {...defaultProps} />)
 
@@ -95,6 +103,7 @@ describe('FileListItem', () => {
     expect(statusMessage).toBeInTheDocument()
 
     const container = screen.getByRole('listitem')
+
     expect(container).toHaveClass(/itemWithError/)
   })
 

@@ -155,7 +155,13 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
             )}
           </Column>
 
-          <div className={styles.needsJavaScript}>
+          <noscript>
+            <Alert heading={t('no-js-alert-title')} headingLevel={2}>
+              <Paragraph>{t('no-js-alert-description')}</Paragraph>
+            </Alert>
+          </noscript>
+
+          <div>
             <Paragraph aria-live="polite" className="ams-mb-m" role="status">
               {t('status', {
                 fileCount: fileUploads.filter((upload) => upload.status === 'success').length,
@@ -163,25 +169,28 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
               })}
             </Paragraph>
 
-            <FileUpload
-              accept="image/jpeg,image/jpg,image/png,android/force-camera-workaround,image/webp"
-              aria-describedby={getAriaDescribedBy('file-upload', description)}
-              aria-labelledby={`file-upload-label ${fileUploadId}`}
-              button={{
-                text: t('file-upload.button'),
-                variant: 'secondary',
-              }}
-              dropAreaText={t('file-upload.drop-area')}
-              id={fileUploadId}
-              multiple
-              onChange={handleUpload}
-              ref={inputRef}
-            />
+            <div className={styles.needsJavaScript}>
+              <FileUpload
+                accept="image/jpeg,image/jpg,image/png,android/force-camera-workaround,image/webp"
+                aria-describedby={getAriaDescribedBy('file-upload', description)}
+                aria-labelledby={`file-upload-label ${fileUploadId}`}
+                button={{
+                  text: t('file-upload.button'),
+                  variant: 'secondary',
+                }}
+                dropAreaText={t('file-upload.drop-area')}
+                id={fileUploadId}
+                multiple
+                onChange={handleUpload}
+                ref={inputRef}
+              />
+            </div>
 
             {fileUploads.length > 0 && (
               <FileList>
                 {fileUploads.map(({ errorMessage, file, id, progress, serverId, status, xhr }) => (
                   <FileList.Item
+                    actionButtonClassName={styles.needsJavaScript}
                     deleteButtonId={id}
                     errorMessage={errorMessage ? t(errorMessage) : undefined}
                     file={file}
@@ -203,12 +212,6 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
             <div aria-live="polite" className="ams-visually-hidden" role="status">
               {deletedFileName ? t('delete-notification', { fileName: deletedFileName }) : ''}
             </div>
-          </div>
-
-          <div className={styles.loadingContainer}>
-            <Alert className={styles.noJavaScriptAlert} heading={t('no-js-alert-title')} headingLevel={2}>
-              <Paragraph>{t('no-js-alert-description')}</Paragraph>
-            </Alert>
           </div>
         </Column>
         <Form action={formAction} onSubmit={handleSubmit}>

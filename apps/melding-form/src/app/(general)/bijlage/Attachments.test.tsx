@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { useActionState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { Props } from './Attachments'
 
@@ -11,6 +12,8 @@ import { Attachments, MAX_ATTACHMENT_SIZE_BYTES } from './Attachments'
 import { textAreaComponent } from '~/mocks/data'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
+
+import styles from './Attachments.module.css'
 
 const defaultProps: Props = {
   files: [],
@@ -54,7 +57,7 @@ describe('Attachments', () => {
   })
 
   it('renders correctly', () => {
-    render(<Attachments {...defaultProps} />)
+    const { container } = render(<Attachments {...defaultProps} />)
 
     const backLink = screen.getByRole('link', { name: 'back-link' })
     const heading = screen.getByRole('heading', { name: 'First question hint-text' })
@@ -62,13 +65,19 @@ describe('Attachments', () => {
     const fileUpload = screen.getByRole('button', {
       name: 'First question hint-text file-upload.buttonfile-upload.drop-area',
     })
-    const noJSAlertHeading = screen.getByRole('heading', { name: 'no-js-alert-title' })
 
     expect(backLink).toBeInTheDocument()
     expect(heading).toBeInTheDocument()
     expect(description).toBeInTheDocument()
     expect(fileUpload).toBeInTheDocument()
-    expect(noJSAlertHeading).toBeInTheDocument()
+    expect(container.querySelector('noscript')).toBeEmptyDOMElement()
+    expect(screen.queryByRole('heading', { name: 'no-js-alert-title' })).not.toBeInTheDocument()
+  })
+
+  it('includes the JavaScript-unavailable message in the server-rendered noscript fallback', () => {
+    const markup = renderToStaticMarkup(<Attachments {...defaultProps} />)
+
+    expect(markup).toMatch(/<noscript>[\s\S]*no-js-alert-title[\s\S]*no-js-alert-description[\s\S]*<\/noscript>/)
   })
 
   it('renders existing filenames, controls and preview URLs without blobs', () => {
@@ -78,6 +87,31 @@ describe('Attachments', () => {
     expect(screen.getByRole('presentation')).toHaveAttribute('src', '/bijlage/42/thumbnail')
     expect(screen.getByRole('button', { name: 'file-upload.action-button-delete existing.png' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'submit-button' })).toBeEnabled()
+  })
+
+  it('server-renders existing previews outside the hydration gate, with only upload and delete controls gated', () => {
+    const markup = renderToStaticMarkup(
+      <Attachments {...defaultProps} files={[{ fileName: 'existing.png', serverId: 42 }]} />,
+    )
+    const container = document.createElement('div')
+
+    container.innerHTML = markup
+
+    const item = container.querySelector('li')
+    const image = item?.querySelector('img')
+    const deleteButton = item?.querySelector('button')
+    const uploadInput = container.querySelector('input[type="file"]')
+    const status = container.querySelector('[role="status"]')
+    const gatedSelector = `.${styles.needsJavaScript}`
+
+    expect(item).toHaveTextContent('existing.png')
+    expect(image).toHaveAttribute('src', '/bijlage/42/thumbnail')
+    expect(markup.indexOf('<noscript>')).toBeLessThan(markup.indexOf('<img'))
+    expect(item?.closest(gatedSelector)).toBeNull()
+    expect(image?.closest(gatedSelector)).toBeNull()
+    expect(status?.closest(gatedSelector)).toBeNull()
+    expect(deleteButton).toHaveClass(styles.needsJavaScript)
+    expect(uploadInput?.closest(gatedSelector)).not.toBeNull()
   })
 
   it('shows file names when a file is uploaded', async () => {

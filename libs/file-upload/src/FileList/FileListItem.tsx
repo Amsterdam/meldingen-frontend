@@ -13,6 +13,7 @@ import styles from './FileListItem.module.css'
 // an unordered list with list items is used here because NVDA currently (16-9-2025) reads the number of items in a description list incorrectly.
 
 export type FileListItemProps = HTMLAttributes<HTMLLIElement> & {
+  actionButtonClassName?: string
   className?: string
   deleteButtonId: string
   errorMessage?: string
@@ -29,6 +30,7 @@ export type FileListItemProps = HTMLAttributes<HTMLLIElement> & {
 }
 
 export const FileListItem = ({
+  actionButtonClassName,
   className,
   deleteButtonId,
   errorMessage,
@@ -79,7 +81,7 @@ export const FileListItem = ({
 
       {actionButtonLabel && (
         <Button
-          className={styles.deleteButton}
+          className={clsx(styles.deleteButton, actionButtonClassName)}
           disabled={!onDelete}
           id={deleteButtonId}
           onClick={() => onDelete?.()}
