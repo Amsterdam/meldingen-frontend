@@ -252,6 +252,8 @@ const nl: TranslationMessages = {
         service_level_objective_text: 'Servicebelofte aan de melder',
       },
       name: 'Categorie |||| Categorieën',
+      service_level_objective_text_helper:
+        'Gebruik {melding_categorie_service_belofte_dagen} voor ‘Afhandeltermijn’ en {melding_categorie_service_belofte_dag_type} voor ‘Dagen of werkdagen’. De waarden uit deze velden worden automatisch ingevuld. Bijvoorbeeld: ‘Wij handelen uw melding binnen {melding_categorie_service_belofte_dagen} {melding_categorie_service_belofte_dag_type} af.’ wordt bij 5 werkdagen: ‘Wij handelen uw melding binnen 5 werkdagen af.’',
     },
     form: {
       fields: {
