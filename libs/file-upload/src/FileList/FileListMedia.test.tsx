@@ -11,6 +11,10 @@ const testFile = new File(['test-file'], 'test.jpg', { type: 'image/jpeg' })
 const testPDFFile = new File(['test-pdf-file'], 'test.pdf', { type: 'application/pdf' })
 
 describe('FileListMedia', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('renders an image when an image is provided', async () => {
     render(<FileListMedia file={testFile} />)
 
@@ -71,5 +75,36 @@ describe('FileListMedia', () => {
     expect(container.querySelector('[class*="_placeholder"]')).toBeInTheDocument()
     expect(consoleSpy).toHaveBeenCalledWith('Failed to load attachment preview.')
     consoleSpy.mockRestore()
+  })
+
+  it.each([
+    { complete: false, name: 'still loading', naturalWidth: 0 },
+    { complete: true, name: 'already loaded', naturalWidth: 256 },
+  ])('keeps a preview that is $name when mounted', ({ complete, naturalWidth }) => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(complete)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(naturalWidth)
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    render(<FileListMedia file={{ name: 'existing.jpg' }} previewUrl="/bijlage/42/thumbnail" />)
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', '/bijlage/42/thumbnail')
+    expect(consoleSpy).not.toHaveBeenCalled()
+  })
+
+  it('handles a preview that failed before mounting and retries when the URL changes', () => {
+    const completeSpy = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(0)
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { rerender } = render(<FileListMedia file={{ name: 'existing.jpg' }} previewUrl="/bijlage/42/thumbnail" />)
+
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+    expect(consoleSpy).toHaveBeenCalledExactlyOnceWith('Failed to load attachment preview.')
+
+    completeSpy.mockReturnValue(false)
+    rerender(<FileListMedia file={{ name: 'existing.jpg' }} previewUrl="/bijlage/43/thumbnail" />)
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', '/bijlage/43/thumbnail')
+    expect(consoleSpy).toHaveBeenCalledTimes(1)
   })
 })
