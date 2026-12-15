@@ -9,6 +9,7 @@ export type ParentNote = {
   // Plain text of the snapshot the backend stored when the reply was made. It is truncated by the
   // backend, so it is not rendered as markdown: a cut-off snippet could contain broken formatting.
   text: string
+  updatedAt?: string
 }
 
 export type NoteWithParentNote = NoteOutput & { parentNote?: ParentNote }
@@ -31,6 +32,7 @@ export const addParentNotes = (notes: NoteOutput[]): NoteWithParentNote[] => {
         createdAt: parent?.created_at,
         email: parent?.user.email,
         text: markdownToPlainText(parent_note_text_snapshot),
+        updatedAt: parent?.updated_at,
       },
     }
   })
