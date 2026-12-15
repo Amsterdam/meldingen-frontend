@@ -5300,35 +5300,6 @@ export const MaxSchema = {
     title: 'Max'
 } as const;
 
-export const MeldingAssetInputSchema = {
-    properties: {
-        external_id: {
-            type: 'string',
-            title: 'External Id'
-        },
-        asset_type_id: {
-            type: 'integer',
-            title: 'Asset Type Id'
-        },
-        label: {
-            type: 'string',
-            title: 'Label'
-        },
-        subtype: {
-            type: 'string',
-            title: 'Subtype'
-        }
-    },
-    type: 'object',
-    required: [
-        'external_id',
-        'asset_type_id',
-        'label',
-        'subtype'
-    ],
-    title: 'MeldingAssetInput'
-} as const;
-
 export const MeldingAssetInputV2Schema = {
     properties: {
         external_id: {
@@ -7037,6 +7008,18 @@ export const NoteOutputSchema = {
                 }
             ],
             title: 'Parent Note Text Snapshot'
+        },
+        parent_updated_at_snapshot: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parent Updated At Snapshot'
         }
     },
     type: 'object',

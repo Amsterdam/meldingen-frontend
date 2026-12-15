@@ -13,10 +13,12 @@ type Props = {
 
 export const ParentNote = ({ parentNote }: Props) => {
   const t = useTranslations('notes-overview.parent-note')
-  const { createdAt, email, text } = parentNote
+  const tNotes = useTranslations('notes-overview')
+  const { createdAt, email, text, updatedAt } = parentNote
 
   const formattedDate = createdAt && formatDateString(createdAt)
   const hasAuthor = email && formattedDate
+  const wasEdited = createdAt && updatedAt && new Date(updatedAt) > new Date(createdAt)
 
   return (
     <div className={styles.container}>
@@ -27,14 +29,21 @@ export const ParentNote = ({ parentNote }: Props) => {
               {hasAuthor
                 ? t('intro', { date: `${formattedDate.date} ${formattedDate.time}`, email })
                 : t('intro-without-author')}
+              {wasEdited && tNotes('visually-hidden-texts.edited')}
             </span>
 
             {hasAuthor && (
               <>
                 <span aria-hidden="true">{email}</span>
-                <time aria-hidden="true" dateTime={createdAt}>
-                  {`${formattedDate.date} ${formattedDate.time}`}
-                </time>
+                <span aria-hidden="true">
+                  <time dateTime={createdAt}>{`${formattedDate.date} ${formattedDate.time}`}</time>
+                  {wasEdited && (
+                    <>
+                      {' '}
+                      <span className={styles.editedVisualText}>{tNotes('edited')}</span>
+                    </>
+                  )}
+                </span>
               </>
             )}
           </Paragraph>
