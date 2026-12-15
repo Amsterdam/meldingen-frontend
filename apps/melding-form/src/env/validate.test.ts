@@ -5,7 +5,7 @@ describe('environment validation', () => {
     vi.resetModules()
     vi.stubEnv('NEXT_PUBLIC_BACKEND_BASE_URL', 'http://localhost:8000')
     vi.stubEnv('NEXT_PUBLIC_BACK_OFFICE_BASE_URL', 'http://localhost:3002')
-    vi.stubEnv('NEXT_PUBLIC_MELDING_FORM_BASE_URL', undefined)
+    vi.stubEnv('MELDING_FORM_BASE_URL', undefined)
     vi.stubEnv('NEXT_INTERNAL_BACKEND_BASE_URL', undefined)
   })
 
@@ -42,8 +42,8 @@ describe('environment validation', () => {
 
     expect(() => validateServerEnv()).toThrow('Invalid server environment variables')
 
-    vi.stubEnv('NEXT_PUBLIC_MELDING_FORM_BASE_URL', 'http://localhost:3000')
+    vi.stubEnv('MELDING_FORM_BASE_URL', 'http://localhost:3000')
 
-    expect(validateServerEnv().NEXT_PUBLIC_MELDING_FORM_BASE_URL).toBe('http://localhost:3000')
+    expect(validateServerEnv().MELDING_FORM_BASE_URL).toBe('http://localhost:3000')
   })
 })
