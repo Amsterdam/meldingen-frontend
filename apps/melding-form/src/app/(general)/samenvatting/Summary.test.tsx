@@ -9,6 +9,7 @@ import { TOP_ANCHOR_ID } from '~/constants'
 
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal()
+
   return {
     ...(typeof actual === 'object' ? actual : {}),
     useActionState: vi.fn().mockReturnValue([{}, vi.fn(), false]),
@@ -52,9 +53,8 @@ const defaultProps = {
   attachments: {
     files: [
       {
-        blob: { size: 4326, type: 'image/webp' } as Blob,
-        contentType: 'image/webp',
         fileName: 'IMG_0815.jpg',
+        previewUrl: '/bijlage/42/thumbnail',
       },
     ],
     key: 'attachments',
@@ -77,9 +77,6 @@ const defaultProps = {
   },
   primaryFormLink: `/#${TOP_ANCHOR_ID}`,
 }
-
-global.URL.createObjectURL = vi.fn(() => 'blob:http://localhost/uploaded-file-1')
-global.URL.revokeObjectURL = vi.fn()
 
 const getSummaryItem = (term: string) => {
   const termElement = screen.getByText(term, { selector: 'dt' })

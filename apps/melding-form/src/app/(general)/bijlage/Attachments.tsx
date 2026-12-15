@@ -193,6 +193,7 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
                       progressLoadingLabel: t('file-upload.progress-loading', { percentage: Math.round(progress) }),
                     }}
                     onDelete={() => handleOnDelete(id, file.name, xhr, serverId)}
+                    previewUrl={serverId ? `/bijlage/${serverId}/thumbnail` : undefined}
                     status={status}
                   />
                 ))}

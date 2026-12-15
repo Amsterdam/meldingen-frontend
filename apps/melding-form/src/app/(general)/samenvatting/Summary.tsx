@@ -24,8 +24,8 @@ type GenericSummaryData = {
 }
 
 type File = {
-  blob: Blob
   fileName: string
+  previewUrl: string
 }
 
 type Asset = {
@@ -152,9 +152,9 @@ export const Summary = ({
               <SummaryList.Term>{attachments.term}</SummaryList.Term>
               <SummaryList.Description>
                 <UnorderedList className="ams-gap-m" markers={false}>
-                  {attachments.files.map(({ blob, fileName }) => (
-                    <UnorderedList.Item key={fileName}>
-                      <AttachmentImage blob={blob} fileName={fileName} />
+                  {attachments.files.map(({ fileName, previewUrl }) => (
+                    <UnorderedList.Item key={previewUrl}>
+                      <AttachmentImage fileName={fileName} previewUrl={previewUrl} />
                     </UnorderedList.Item>
                   ))}
                 </UnorderedList>

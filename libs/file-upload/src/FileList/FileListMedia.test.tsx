@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { FileListMedia } from './FileListMedia'
 
@@ -46,5 +46,30 @@ describe('FileListMedia', () => {
     const placeholder = container.querySelector('[class*="_placeholder"]')
 
     expect(placeholder).toBeInTheDocument()
+  })
+
+  it('loads a remote preview when only the filename is available', () => {
+    render(<FileListMedia file={{ name: 'existing.jpg' }} previewUrl="/bijlage/42/thumbnail" />)
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', '/bijlage/42/thumbnail')
+    expect(createObjectURLMock).not.toHaveBeenCalled()
+  })
+
+  it('preserves the local preview for a newly uploaded file', () => {
+    render(<FileListMedia file={testFile} previewUrl="/bijlage/42/thumbnail" />)
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', 'test-url')
+  })
+
+  it('logs failed previews and shows a placeholder', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { container } = render(<FileListMedia file={{ name: 'existing.jpg' }} previewUrl="/bijlage/42/thumbnail" />)
+
+    fireEvent.error(screen.getByRole('presentation'))
+
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+    expect(container.querySelector('[class*="_placeholder"]')).toBeInTheDocument()
+    expect(consoleSpy).toHaveBeenCalledWith('Failed to load attachment preview.')
+    consoleSpy.mockRestore()
   })
 })

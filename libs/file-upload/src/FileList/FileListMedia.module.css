@@ -8,6 +8,12 @@
   }
 }
 
+.remoteImage {
+  composes: image;
+  aspect-ratio: var(--ams-aspect-ratio-16-9);
+  inline-size: 100%;
+}
+
 .pdf {
   aspect-ratio: var(--ams-aspect-ratio-16-9);
   background-color: var(--ams-color-background-body);

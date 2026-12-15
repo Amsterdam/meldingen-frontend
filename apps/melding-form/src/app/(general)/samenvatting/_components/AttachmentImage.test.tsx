@@ -1,30 +1,29 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { AttachmentImage } from './AttachmentImage'
 
-const createObjectURLMock = vi.fn().mockImplementation(() => 'test-url')
-
-global.URL.createObjectURL = createObjectURLMock
-global.URL.revokeObjectURL = vi.fn()
-
-const testBlob = new Blob(['test-blob'], { type: 'image/jpeg' }) as Blob
+const previewUrl = '/bijlage/42/thumbnail'
 
 describe('AttachmentImage', () => {
-  it('renders an image when a blob is provided', () => {
-    render(<AttachmentImage blob={testBlob} fileName="IMG_0815.jpg" />)
-
-    expect(createObjectURLMock).toHaveBeenCalled()
+  it('renders the filename and an independently loaded thumbnail', () => {
+    render(<AttachmentImage fileName="IMG_0815.jpg" previewUrl={previewUrl} />)
 
     const image = screen.getByRole('presentation')
 
-    expect(image).toHaveAttribute('src', 'test-url')
+    expect(image).toHaveAttribute('src', previewUrl)
+    expect(screen.getByText('IMG_0815.jpg')).toBeInTheDocument()
   })
 
-  it('revokes the object URL on unmount', () => {
-    const { unmount } = render(<AttachmentImage blob={testBlob} fileName="IMG_0815.jpg" />)
+  it('keeps the filename visible and logs a preview failure', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    unmount()
+    render(<AttachmentImage fileName="IMG_0815.jpg" previewUrl={previewUrl} />)
 
-    expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('test-url')
+    fireEvent.error(screen.getByRole('presentation'))
+
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+    expect(screen.getByText('IMG_0815.jpg')).toBeInTheDocument()
+    expect(consoleSpy).toHaveBeenCalledWith('Failed to load attachment preview.')
+    consoleSpy.mockRestore()
   })
 })

@@ -60,3 +60,16 @@ when the content is needed again.
 - **Expire after**: once the cached result reaches this age, the next server
   request must wait for fresh data.
 - Report-specific responses, cookies, and tokens are not stored in these shared caches.
+
+## Attachment previews
+
+The attachment and summary pages fetch only attachment metadata during server
+rendering. The browser loads each thumbnail independently from
+`/bijlage/{attachmentId}/thumbnail`, so slow or unavailable previews do not delay
+filenames or form controls.
+
+The thumbnail route reads the report ID and token from session cookies and streams
+the image from the backend. Tokens are not included in image URLs, and thumbnail
+requests and responses use `no-store` to prevent caching report-specific images.
+Failed previews are logged; filenames and controls remain available. Newly selected
+files still use local object URLs for their previews.

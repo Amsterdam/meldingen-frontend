@@ -1,31 +1,32 @@
 import { Image, Paragraph } from '@amsterdam/design-system-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import styles from './AttachmentImage.module.css'
 
 type Props = {
-  blob: Blob
   fileName: string
+  previewUrl: string
 }
 
-const Loading = () => <div className={styles.loading} />
-
-export const AttachmentImage = ({ blob, fileName }: Props) => {
-  const [url, setUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    const objectUrl = URL.createObjectURL(blob)
-
-    setUrl(objectUrl)
-
-    return () => {
-      URL.revokeObjectURL(objectUrl)
-    }
-  }, [blob])
+export const AttachmentImage = ({ fileName, previewUrl }: Props) => {
+  const [failedUrl, setFailedUrl] = useState<string>()
 
   return (
     <>
-      {url ? <Image alt="" className={styles.image} src={url} /> : <Loading />}
+      {failedUrl === previewUrl ? (
+        <div className={styles.placeholder} />
+      ) : (
+        <Image
+          alt=""
+          className={styles.image}
+          onError={() => {
+            // eslint-disable-next-line no-console
+            console.error('Failed to load attachment preview.')
+            setFailedUrl(previewUrl)
+          }}
+          src={previewUrl}
+        />
+      )}
       <Paragraph>{fileName}</Paragraph>
     </>
   )

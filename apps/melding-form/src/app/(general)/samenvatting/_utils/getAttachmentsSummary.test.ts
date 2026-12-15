@@ -14,8 +14,8 @@ describe('getAttachmentsSummary', () => {
     expect(result).toMatchObject({
       files: [
         {
-          blob: expect.any(Blob),
           fileName: 'IMG_0815.jpg',
+          previewUrl: '/bijlage/42/thumbnail',
         },
       ],
       key: 'attachments',
@@ -35,15 +35,14 @@ describe('getAttachmentsSummary', () => {
     await expect(testFunction).rejects.toThrowError('Failed to fetch attachments data.')
   })
 
-  it('returns an error message when getMeldingByMeldingIdAttachmentByAttachmentIdDownload returns an error', async () => {
-    server.use(
-      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENT_BY_ATTACHMENT_ID_DOWNLOAD, () =>
-        HttpResponse.json({ detail: 'Error message' }, { status: 500 }),
-      ),
-    )
+  it('returns filenames and preview URLs without downloading thumbnails', async () => {
+    const downloadThumbnail = vi.fn(() => new HttpResponse(null, { status: 500 }))
 
-    const testFunction = async () => await getAttachmentsSummary("Foto's", mockMeldingId, mockToken)
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENT_BY_ATTACHMENT_ID_DOWNLOAD, downloadThumbnail))
 
-    await expect(testFunction).rejects.toThrowError('Failed to fetch attachment download.')
+    const result = await getAttachmentsSummary("Foto's", mockMeldingId, mockToken)
+
+    expect(result.files).toEqual([{ fileName: 'IMG_0815.jpg', previewUrl: '/bijlage/42/thumbnail' }])
+    expect(downloadThumbnail).not.toHaveBeenCalled()
   })
 })

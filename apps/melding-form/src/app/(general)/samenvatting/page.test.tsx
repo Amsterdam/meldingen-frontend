@@ -71,8 +71,8 @@ describe('Page', () => {
     const attachments = {
       files: [
         expect.objectContaining({
-          blob: expect.any(Blob),
           fileName: 'IMG_0815.jpg',
+          previewUrl: '/bijlage/42/thumbnail',
         }),
       ],
       key: 'attachments',
@@ -102,8 +102,8 @@ describe('Page', () => {
           ...attachments,
           files: [
             expect.objectContaining({
-              blob: expect.any(Blob),
               fileName: 'IMG_0815.jpg',
+              previewUrl: '/bijlage/42/thumbnail',
             }),
           ],
         }),

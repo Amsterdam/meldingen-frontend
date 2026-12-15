@@ -3,6 +3,7 @@
 import { Image } from '@amsterdam/design-system-react'
 import { DocumentsIcon } from '@amsterdam/design-system-react-icons'
 import { Icon } from '@amsterdam/design-system-react/dist/Icon'
+import { useState } from 'react'
 
 import { useObjectUrl } from './useObjectUrl'
 
@@ -10,15 +11,18 @@ import styles from './FileListMedia.module.css'
 
 type Props = {
   file: File | { name: string }
+  previewUrl?: string
 }
 
 const Placeholder = () => <div className={styles.placeholder} />
 
-export const FileListMedia = ({ file }: Props) => {
+export const FileListMedia = ({ file, previewUrl }: Props) => {
   const blob = file instanceof File ? file : null
-  const url = useObjectUrl(blob)
+  const objectUrl = useObjectUrl(blob)
+  const url = objectUrl ?? previewUrl
+  const [failedUrl, setFailedUrl] = useState<string>()
 
-  if (!url) return <Placeholder />
+  if (!url || url === failedUrl) return <Placeholder />
 
   const isPDF = file.name.toLowerCase().endsWith('.pdf')
 
@@ -33,7 +37,12 @@ export const FileListMedia = ({ file }: Props) => {
   return (
     <Image
       alt=""
-      className={styles.image}
+      className={objectUrl ? styles.image : styles.remoteImage}
+      onError={() => {
+        // eslint-disable-next-line no-console
+        console.error('Failed to load attachment preview.')
+        setFailedUrl(url)
+      }}
       src={url}
       width={256} // Fixed width for when CSS does not load. Gets overridden by CSS.
     />

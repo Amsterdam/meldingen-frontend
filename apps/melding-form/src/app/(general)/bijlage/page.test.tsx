@@ -80,7 +80,6 @@ describe('Page', () => {
       expect.objectContaining({
         files: [
           {
-            blob: expect.any(Blob),
             fileName: 'IMG_0815.jpg',
             serverId: 42,
           },
@@ -91,6 +90,17 @@ describe('Page', () => {
       }),
       undefined,
     )
+  })
+
+  it('renders attachment metadata without downloading thumbnails', async () => {
+    const downloadThumbnail = vi.fn(() => new HttpResponse(null, { status: 500 }))
+
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENT_BY_ATTACHMENT_ID_DOWNLOAD, downloadThumbnail))
+
+    render(await Page())
+
+    expect(screen.getByText('Attachments Component')).toBeInTheDocument()
+    expect(downloadThumbnail).not.toHaveBeenCalled()
   })
 
   it('logs an error to the console when attachments data cannot be fetched', async () => {

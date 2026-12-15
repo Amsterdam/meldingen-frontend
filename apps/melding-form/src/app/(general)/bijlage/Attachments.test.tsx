@@ -71,6 +71,15 @@ describe('Attachments', () => {
     expect(noJSAlertHeading).toBeInTheDocument()
   })
 
+  it('renders existing filenames, controls and preview URLs without blobs', () => {
+    render(<Attachments {...defaultProps} files={[{ fileName: 'existing.png', serverId: 42 }]} />)
+
+    expect(screen.getAllByText('existing.png')[0]).toBeInTheDocument()
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', '/bijlage/42/thumbnail')
+    expect(screen.getByRole('button', { name: 'file-upload.action-button-delete existing.png' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'submit-button' })).toBeEnabled()
+  })
+
   it('shows file names when a file is uploaded', async () => {
     // This is more or less an integration test, to make sure the useFileUploads hook is wired up correctly.
     const user = userEvent.setup()

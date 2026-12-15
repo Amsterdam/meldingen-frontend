@@ -24,6 +24,7 @@ export type FileListItemProps = HTMLAttributes<HTMLLIElement> & {
     progressLoadingLabel: string
   }
   onDelete?: () => void
+  previewUrl?: string
   status: 'pending' | 'uploading' | 'success' | 'error'
 }
 
@@ -34,6 +35,7 @@ export const FileListItem = ({
   file,
   labels,
   onDelete,
+  previewUrl,
   status,
 }: FileListItemProps) => {
   const { actionButtonCancelLabel, actionButtonDeleteLabel, progressFinishedLabel, progressLoadingLabel } = labels
@@ -55,7 +57,11 @@ export const FileListItem = ({
       )}
     >
       <div className={styles.attachmentContainer}>
-        {isError ? <Icon className={styles.icon} size="heading-1" svg={WarningIcon} /> : <FileListMedia file={file} />}
+        {isError ? (
+          <Icon className={styles.icon} size="heading-1" svg={WarningIcon} />
+        ) : (
+          <FileListMedia file={file} previewUrl={previewUrl} />
+        )}
       </div>
 
       <div className={styles.description}>
