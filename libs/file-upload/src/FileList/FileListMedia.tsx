@@ -43,6 +43,13 @@ export const FileListMedia = ({ file, previewUrl }: Props) => {
         console.error('Failed to load attachment preview.')
         setFailedUrl(url)
       }}
+      ref={(image) => {
+        if (image?.complete && image.naturalWidth === 0) {
+          // eslint-disable-next-line no-console
+          console.error('Failed to load attachment preview.')
+          setFailedUrl(url)
+        }
+      }}
       src={url}
       width={256} // Fixed width for when CSS does not load. Gets overridden by CSS.
     />
