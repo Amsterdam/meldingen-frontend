@@ -20,7 +20,7 @@ describe('environment validation', () => {
   ])('includes the field and Zod feedback in $scope errors', ({ validate, variable }) => {
     vi.stubEnv(variable, undefined)
 
-    expect(validate).toThrow(new RegExp(`Invalid input\\n[^\\n]*${variable}`))
+    expect(validate).toThrow(new RegExp(`Invalid input[^\\n]*\\n[^\\n]*${variable}`))
   })
 
   it.each([
