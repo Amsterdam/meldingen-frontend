@@ -1,5 +1,5 @@
 import Form from 'next/form'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Heading, ResponsiveSubmitButton } from '@meldingen/ui'
 
@@ -28,11 +28,11 @@ const getValue = (component: Component): string | string[] => {
 const getComponent = (
   component: Component,
   hasOneFormComponent: boolean,
-  onChange: (value: string | string[]) => void,
+  onChange: ((value: string | string[]) => void) | undefined,
   errorMessage?: string,
 ) => {
-  const onChangeString = (value: string) => onChange(value)
-  const onChangeArray = (value: string[]) => onChange(value)
+  const onChangeString = (value: string) => onChange?.(value)
+  const onChangeArray = (value: string[]) => onChange?.(value)
 
   const { key } = component
 
@@ -148,14 +148,25 @@ export const FormRenderer = ({
 }: Props) => {
   const hasOneFormComponent = formComponents.length === 1
 
-  // These values track the user's answers so we can show/hide components conditionally.
+  const conditionalKeys = useMemo(
+    () => new Set(formComponents.flatMap(({ conditional }) => (conditional?.when ? [conditional.when] : []))),
+    [formComponents],
+  )
+  const previousConditionalAnswers = useMemo(
+    () => Object.fromEntries(Object.entries(previousAnswersByKey).filter(([key]) => conditionalKeys.has(key))),
+    [conditionalKeys, previousAnswersByKey],
+  )
+
+  // Only answers referenced by conditional rules need to trigger form-wide updates.
   // The form inputs themselves are uncontrolled; we don't use this state to set input values.
   const [values, setValues] = useState<AnswersByKey>(() => {
     const initialComponentValues = Object.fromEntries(
-      formComponents.map((component) => [component.key, getValue(component)]),
+      formComponents
+        .filter((component) => conditionalKeys.has(component.key))
+        .map((component) => [component.key, getValue(component)]),
     )
 
-    return refilterValues(formComponents, previousAnswersByKey, initialComponentValues)
+    return refilterValues(formComponents, previousConditionalAnswers, initialComponentValues)
   })
 
   return (
@@ -175,10 +186,12 @@ export const FormRenderer = ({
 
           const errorMessage = validationErrors?.find((error) => error.key === component.key)?.message
 
-          const onChange = (newValue: string | string[]) =>
-            setValues((prev) =>
-              refilterValues(formComponents, previousAnswersByKey, { ...prev, [component.key]: newValue }),
-            )
+          const onChange = conditionalKeys.has(component.key)
+            ? (newValue: string | string[]) =>
+                setValues((prev) =>
+                  refilterValues(formComponents, previousConditionalAnswers, { ...prev, [component.key]: newValue }),
+                )
+            : undefined
 
           return getComponent(component, hasOneFormComponent, onChange, errorMessage)
         })}
