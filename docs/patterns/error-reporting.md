@@ -101,7 +101,6 @@ Tests mock the module with `vi.hoisted` and `vi.mock`, and assert that `reportEr
 | `src/instrumentation.ts` (`onRequestError`)           | Uncaught server errors                                                                 | `ERROR`  |
 | `src/app/_authentication/authOptions.ts`              | A failed access token refresh (Keycloak)                                               | `ERROR`  |
 | `src/proxy.ts`                                        | A session cookie NextAuth cannot read, e.g. after `NEXTAUTH_SECRET` changed            | `WARN`   |
-| `src/app/_utils/parseNoteDocument.ts`                 | A note document that cannot be parsed and is treated as empty                          | `ERROR`  |
 | `src/app/api/melding/[meldingId]/attachment/route.ts` | A failure while forwarding an attachment upload to the back end                        | `ERROR`  |
 | `src/app/melden/page.tsx`                             | A failure to prefill an existing melding or note. The form still renders without them. | `WARN`   |
 
