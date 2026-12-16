@@ -97,16 +97,29 @@ describe('session check', () => {
     expect(report).not.toHaveBeenCalled()
   })
 
-  it.each(['next-auth.session-token=unreadable', '__Secure-next-auth.session-token.0=unreadable'])(
-    'reports an unreadable session cookie (%s)',
+  it.each(['preview-next-auth.session-token=other', 'next-auth.session-token-old=other'])(
+    'does not report a signed-out request with an unrelated cookie (%s)',
     async (cookie) => {
       const request = createRequest(cookie)
       const authorized = getAuthorizedCallback(request)
 
       expect(await authorized({ req: request, token: null })).toBe(false)
-      expect(report).toHaveBeenCalledWith({ message: 'Session cookie present but unreadable', severity: 'WARN' })
+      expect(report).not.toHaveBeenCalled()
     },
   )
+
+  it.each([
+    'next-auth.session-token=unreadable',
+    '__Secure-next-auth.session-token=unreadable',
+    'next-auth.session-token.1=unreadable',
+    '__Secure-next-auth.session-token.0=unreadable',
+  ])('reports an unreadable session cookie (%s)', async (cookie) => {
+    const request = createRequest(cookie)
+    const authorized = getAuthorizedCallback(request)
+
+    expect(await authorized({ req: request, token: null })).toBe(false)
+    expect(report).toHaveBeenCalledWith({ message: 'Session cookie present but unreadable', severity: 'WARN' })
+  })
 
   it('skips the session check for public paths', () => {
     proxy(new NextRequest('http://localhost:3002/status/health') as NextRequestWithAuth)

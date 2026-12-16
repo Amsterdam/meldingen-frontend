@@ -6,9 +6,10 @@ import { NextResponse } from 'next/server'
 
 import { report } from './app/_utils/errorReporting/report'
 
-// Also matches the `__Secure-` prefix used over HTTPS, and chunked cookies (`.0`, `.1`)
+const SESSION_COOKIE_PATTERN = /^(__Secure-)?next-auth\.session-token(\.\d+)?$/
+
 const hasSessionCookie = (request: NextRequest) =>
-  request.cookies.getAll().some(({ name }) => name.includes('next-auth.session-token'))
+  request.cookies.getAll().some(({ name }) => SESSION_COOKIE_PATTERN.test(name))
 
 export default function proxy(request: NextRequestWithAuth) {
   const publicPaths = ['/robots.txt', '/favicon.ico', '/status/health']
