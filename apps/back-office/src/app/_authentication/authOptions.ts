@@ -57,10 +57,10 @@ const refreshAccessToken = async (token: JWT) => {
       method: 'POST',
     })
 
-    const refreshedTokens = await response.json()
-
     // Throw a new error instead of the response body, which can contain token details
     if (!response.ok) throw new Error(`Token refresh failed with status ${response.status}`)
+
+    const refreshedTokens = await response.json()
 
     return {
       ...token,
