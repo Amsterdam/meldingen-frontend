@@ -35,7 +35,14 @@ export const parseNoteDocument = (value: File | string | undefined): ParsedNoteD
       isEmpty: plainText.trim() === '',
       markdown: markdownManager.serialize(doc.toJSON()),
     }
-  } catch {
+  } catch (error) {
+    // The editor always submits a valid document, even when empty. This only happens with
+    // tampered form data, or a tab on an older release that sends content this schema no longer knows.
+    // TODO: parseNoteDocument is currently used in server and client context, so reporting errors needs to account for both environments.
+    // reportError(error, { message: 'Failed to parse note document' })
+    /* eslint-disable-next-line no-console */
+    console.error(error, { message: 'Failed to parse note document' })
+
     return EMPTY_NOTE
   }
 }

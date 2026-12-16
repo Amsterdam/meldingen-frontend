@@ -1,5 +1,8 @@
 # Error handling
 
+This page describes how errors are shown to users.
+For how errors are reported to our observability stack, see [the error reporting documentation](./error-reporting.md).
+
 ## Table of contents
 
 - [Melding form](#melding-form)
@@ -69,7 +72,7 @@ There are a few exceptions, which are detailed below.
   This is a catch-all, so any error not specifically addressed will end up here.
   - An exception to this is the errors that happen when we retrieve answers that were given before on the `/melden` page.
     We consider these errors non-blocking, since you can still create a melding without prefilled answers.
-    All we do is log the errors.
+    All we do is report them with a `WARN` severity, following [the error reporting documentation](./error-reporting.md).
 - Session validity is enforced up front instead of being checked on each page.
   `next-auth` middleware (`src/proxy.ts`) requires a valid session for every route, and the API client config (`src/app/_api-client/proxy.ts`) redirects to `/api/auth/signin` if the access token is missing or its refresh has failed.
   This replaces the cookie-presence check the Melding form does, since Back office is an authenticated app rather than an anonymous one.

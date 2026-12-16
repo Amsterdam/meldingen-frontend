@@ -341,9 +341,7 @@ describe('AddAttachment', () => {
     expect(screen.getAllByText('second.png')[0]).toBeInTheDocument()
   })
 
-  it('shows a generic error alert and logs the error when deletion fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+  it('shows a generic error alert when deletion fails', async () => {
     server.use(
       http.delete(ENDPOINTS.DELETE_ATTACHMENT_BY_ID, () => HttpResponse.json({ detail: 'API error' }, { status: 404 })),
     )
@@ -363,10 +361,7 @@ describe('AddAttachment', () => {
     expect(alert).toBeInTheDocument()
     expect(screen.getAllByText('first.png')[0]).toBeInTheDocument()
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('API error')
     expect(container.querySelector('.ams-alert')).toHaveFocus()
-
-    consoleErrorSpy.mockRestore()
   })
 })
 

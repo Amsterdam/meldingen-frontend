@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth'
 import { NextResponse } from 'next/server'
 
 import { authOptions } from '~/app/_authentication/authOptions'
+import { reportError } from '~/app/_utils/errorReporting/report'
 import { serverEnv } from '~/env/server'
 
 /**
@@ -76,9 +77,7 @@ export const POST = async (request: NextRequest, { params }: { params: Promise<{
     })
   } catch (error) {
     if (!request.signal.aborted) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(error)
+      reportError(error, { message: 'Failed to forward attachment upload to the backend' })
     }
 
     return NextResponse.json({ detail: 'Upload failed' }, { status: 502 })
