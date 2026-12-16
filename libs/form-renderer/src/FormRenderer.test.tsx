@@ -5,6 +5,7 @@ import type { Props } from './FormRenderer'
 
 import { FormRenderer } from './FormRenderer'
 import { form } from './mocks/data'
+import * as utils from './utils'
 
 const defaultProps: Props = {
   action: vi.fn(),
@@ -28,6 +29,75 @@ const components = [
 ]
 
 describe('FormRenderer', () => {
+  it.each([false, true])(
+    'does not reevaluate fields when typing an answer not used by conditions (conditional field: %s)',
+    async (withConditionalField) => {
+      const user = userEvent.setup()
+      const shouldRender = vi.spyOn(utils, 'shouldRender')
+      const action = vi.fn()
+      const textArea = form.components[0].components[1]
+      const dependent = {
+        ...form.components[0].components[0],
+        conditional: { eq: 'yes', show: true, when: 'previous-answer' },
+      }
+
+      render(
+        <FormRenderer
+          {...defaultProps}
+          action={action}
+          formComponents={withConditionalField ? [textArea, dependent] : [textArea]}
+          previousAnswersByKey={{ 'previous-answer': 'yes' }}
+        />,
+      )
+      shouldRender.mockClear()
+
+      await user.type(screen.getByRole('textbox', { name: textArea.label }), 'A report')
+
+      expect(shouldRender).not.toHaveBeenCalled()
+      expect(screen.getByRole('status')).toHaveTextContent('8 van 100 tekens')
+
+      await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+      expect(action).toHaveBeenCalledOnce()
+      expect(action.mock.calls[0][0].get(textArea.key)).toBe('A report')
+      shouldRender.mockRestore()
+    },
+  )
+
+  it('removes hidden controller answers from chained conditions', async () => {
+    const user = userEvent.setup()
+    const textInput = form.components[0].components[0]
+    const controller = { ...textInput, defaultValue: 'yes', key: 'controller', label: 'Controller' }
+    const middle = {
+      ...textInput,
+      conditional: { eq: 'yes', show: true, when: 'controller' },
+      defaultValue: 'yes',
+      key: 'middle',
+      label: 'Middle',
+    }
+    const dependent = {
+      ...textInput,
+      conditional: { eq: 'yes', show: true, when: 'middle' },
+      key: 'dependent',
+      label: 'Dependent',
+    }
+
+    render(
+      <FormRenderer
+        {...defaultProps}
+        formComponents={[controller, middle, dependent]}
+        previousAnswersByKey={{ middle: 'yes' }}
+      />,
+    )
+
+    expect(screen.getByRole('textbox', { name: 'Dependent' })).toBeInTheDocument()
+
+    await user.clear(screen.getByRole('textbox', { name: 'Controller' }))
+
+    expect(screen.queryByRole('textbox', { name: 'Middle' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Dependent' })).not.toBeInTheDocument()
+  })
+
   it('renders a heading if there is more than one form component', () => {
     render(<FormRenderer {...defaultProps} />)
 
