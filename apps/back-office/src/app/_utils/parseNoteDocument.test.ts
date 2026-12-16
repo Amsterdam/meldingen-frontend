@@ -1,8 +1,14 @@
 import { markdownToPlainText, parseNoteDocument } from './parseNoteDocument'
 
-const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }))
+const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-vi.mock('~/app/_utils/errorReporting/report', () => ({ reportError }))
+beforeEach(() => {
+  consoleError.mockClear()
+})
+
+afterAll(() => {
+  consoleError.mockRestore()
+})
 
 const doc = (content: unknown) => JSON.stringify({ content, type: 'doc' })
 
@@ -13,26 +19,26 @@ describe('parseNoteDocument', () => {
 
   it('returns an empty result when value is an empty string', () => {
     expect(parseNoteDocument('')).toEqual({ characterCount: 0, isEmpty: true, markdown: '' })
-    expect(reportError).not.toHaveBeenCalled()
+    expect(consoleError).not.toHaveBeenCalled()
   })
 
   it('does not report an empty or whitespace-only document', () => {
     parseNoteDocument(doc([{ type: 'paragraph' }]))
     parseNoteDocument(doc([{ content: [{ text: ' ', type: 'text' }], type: 'paragraph' }]))
 
-    expect(reportError).not.toHaveBeenCalled()
+    expect(consoleError).not.toHaveBeenCalled()
   })
 
-  it('returns an empty result and reports the error when value is not valid JSON', () => {
+  it('returns an empty result and logs the error when value is not valid JSON', () => {
     expect(parseNoteDocument('not json')).toEqual({ characterCount: 0, isEmpty: true, markdown: '' })
-    expect(reportError).toHaveBeenCalledWith(expect.any(SyntaxError), { message: 'Failed to parse note document' })
+    expect(consoleError).toHaveBeenCalledWith(expect.any(SyntaxError), { message: 'Failed to parse note document' })
   })
 
-  it('returns an empty result and reports the error when the document has an unknown node type', () => {
+  it('returns an empty result and logs the error when the document has an unknown node type', () => {
     const value = doc([{ type: 'unknownNode' }])
 
     expect(parseNoteDocument(value)).toEqual({ characterCount: 0, isEmpty: true, markdown: '' })
-    expect(reportError).toHaveBeenCalledWith(expect.any(Error), { message: 'Failed to parse note document' })
+    expect(consoleError).toHaveBeenCalledWith(expect.any(Error), { message: 'Failed to parse note document' })
   })
 
   it('returns an empty result when value is a File (cannot be parsed as JSON)', () => {
