@@ -1,9 +1,10 @@
 import type { ChangeEvent } from 'react'
 
-import { TextArea as ADSTextArea, CharacterCount, ErrorMessage, Field, Label } from '@amsterdam/design-system-react'
+import { TextArea as ADSTextArea, ErrorMessage, Field, Label } from '@amsterdam/design-system-react'
 import { useRef, useState } from 'react'
 
 import { MarkdownToHtml } from '@meldingen/markdown-to-html'
+import { FormFieldStatus } from '@meldingen/ui'
 
 import { getAriaDescribedBy } from '../../utils'
 
@@ -39,6 +40,7 @@ export const TextArea = ({
     if (typeof maxCharCount === 'number' && ref.current) {
       setCharCount(ref.current.value.length)
     }
+
     onChange(event.target.value)
   }
 
@@ -68,7 +70,11 @@ export const TextArea = ({
         ref={ref}
         rows={4}
       />
-      {maxCharCount && <CharacterCount length={charCount} maxLength={maxCharCount} />}
+      {maxCharCount && (
+        <FormFieldStatus>
+          <FormFieldStatus.CharacterCount length={charCount} maxLength={maxCharCount} />
+        </FormFieldStatus>
+      )}
     </Field>
   )
 }
