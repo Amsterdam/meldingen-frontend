@@ -5,6 +5,10 @@ import { http, HttpResponse } from 'msw'
 
 import { server } from '~/mocks/node'
 
+const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }))
+
+vi.mock('~/app/_utils/errorReporting/report', () => ({ reportError }))
+
 const tokenUrl = 'http://localhost:3000/test-auth/token'
 const now = new Date('2026-10-29T12:00:00Z').getTime()
 
@@ -30,6 +34,7 @@ const runRedirect = async (url: string, baseUrl = 'https://example.com') => {
 describe('authentication token lifecycle', () => {
   beforeEach(() => {
     vi.resetModules()
+    reportError.mockClear()
     vi.setSystemTime(now)
     vi.stubEnv('ENTRA_CLIENT_ID', '')
     vi.stubEnv('ENTRA_CLIENT_SECRET', '')
@@ -42,11 +47,12 @@ describe('authentication token lifecycle', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
+    vi.restoreAllMocks()
   })
 
   it('captures tokens and converts expiry values to milliseconds on sign-in', async () => {
     const result = await runJwt(
-      {},
+      { error: 'RefreshAccessTokenError' },
       {
         access_token: 'access-token',
         expires_at: now / 1000 + 300,
@@ -65,6 +71,7 @@ describe('authentication token lifecycle', () => {
       refreshTokenExpiresAt: now + 600_000,
       user: { id: 'user-id' },
     })
+    expect(result.error).toBeUndefined()
   })
 
   it('keeps an unexpired access token without requesting a refresh', async () => {
@@ -107,6 +114,15 @@ describe('authentication token lifecycle', () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 
+  it('clears a previous refresh error after a successful refresh', async () => {
+    server.use(http.post(tokenUrl, () => HttpResponse.json({ access_token: 'new-access-token', expires_in: 300 })))
+
+    const result = await runJwt({ ...expiredToken, error: 'RefreshAccessTokenError' })
+
+    expect(result).toMatchObject({ accessToken: 'new-access-token' })
+    expect(result.error).toBeUndefined()
+  })
+
   it('keeps the previous refresh token when the response does not rotate it', async () => {
     server.use(http.post(tokenUrl, () => HttpResponse.json({ access_token: 'new-access-token', expires_in: 300 })))
 
@@ -125,18 +141,26 @@ describe('authentication token lifecycle', () => {
 
     expect(await runJwt(token)).toEqual({ ...token, error: 'RefreshAccessTokenError' })
     expect(refresh).not.toHaveBeenCalled()
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Refresh token expired' }), {
+      message: 'Failed to refresh access token',
+    })
   })
 
-  it('reports an unsuccessful refresh response', async () => {
+  it('reports an unsuccessful refresh response without its body', async () => {
     server.use(http.post(tokenUrl, () => HttpResponse.json({ error: 'invalid_grant' }, { status: 400 })))
 
     expect(await runJwt(expiredToken)).toEqual({ ...expiredToken, error: 'RefreshAccessTokenError' })
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Token refresh failed with status 400' }),
+      { message: 'Failed to refresh access token' },
+    )
   })
 
   it('reports a network failure during refresh', async () => {
     server.use(http.post(tokenUrl, () => HttpResponse.error()))
 
     expect(await runJwt(expiredToken)).toEqual({ ...expiredToken, error: 'RefreshAccessTokenError' })
+    expect(reportError).toHaveBeenCalledWith(expect.any(TypeError), { message: 'Failed to refresh access token' })
   })
 
   describe('Entra authentication', () => {

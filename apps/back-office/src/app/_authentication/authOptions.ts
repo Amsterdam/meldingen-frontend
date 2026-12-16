@@ -4,6 +4,8 @@ import type { JWT } from 'next-auth/jwt'
 import AzureAD from 'next-auth/providers/azure-ad'
 import KeycloakProvider from 'next-auth/providers/keycloak'
 
+import { reportError } from '~/app/_utils/errorReporting/report'
+
 const isEntraAuthEnabled =
   Boolean(process.env.ENTRA_CLIENT_ID) &&
   Boolean(process.env.ENTRA_CLIENT_SECRET) &&
@@ -57,19 +59,21 @@ const refreshAccessToken = async (token: JWT) => {
 
     const refreshedTokens = await response.json()
 
-    if (!response.ok) {
-      throw refreshedTokens
-    }
+    // Throw a new error instead of the response body, which can contain token details
+    if (!response.ok) throw new Error(`Token refresh failed with status ${response.status}`)
 
     return {
       ...token,
       accessToken: refreshedTokens.access_token,
       accessTokenExpiresAt: Date.now() + refreshedTokens.expires_in * 1000,
+      error: undefined,
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken, // Fall back to old refresh token
       refreshTokenExpiresAt:
         refreshedTokens.refresh_expires_in && Date.now() + refreshedTokens.refresh_expires_in * 1000,
     }
-  } catch {
+  } catch (error) {
+    reportError(error, { message: 'Failed to refresh access token' })
+
     return {
       ...token,
       error: 'RefreshAccessTokenError',
@@ -122,6 +126,7 @@ export const authOptions: AuthOptions = {
           accessToken: account.access_token,
           // Access token expiry date in milliseconds
           accessTokenExpiresAt: account.expires_at && account.expires_at * 1000,
+          error: undefined,
           refreshToken: shouldUseRefreshToken ? account.refresh_token : undefined,
           // Refresh token expiry date in milliseconds
           refreshTokenExpiresAt: account.refresh_expires_in && Date.now() + account.refresh_expires_in * 1000,
