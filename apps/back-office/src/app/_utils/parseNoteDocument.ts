@@ -2,6 +2,7 @@ import { getSchema } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 
+import { reportError } from '~/app/_utils/errorReporting/report'
 import { richTextExtensions } from '~/app/_utils/richTextExtensions'
 
 // Reuses the same schema and markdown parsing rules as RichTextEditor.
@@ -35,7 +36,11 @@ export const parseNoteDocument = (value: File | string | undefined): ParsedNoteD
       isEmpty: plainText.trim() === '',
       markdown: markdownManager.serialize(doc.toJSON()),
     }
-  } catch {
+  } catch (error) {
+    // The editor always submits a valid document, even when empty. This only happens with
+    // tampered form data, or a tab on an older release that sends content this schema no longer knows.
+    reportError(error, { message: 'Failed to parse note document' })
+
     return EMPTY_NOTE
   }
 }

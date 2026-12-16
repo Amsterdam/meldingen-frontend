@@ -31,6 +31,42 @@ const runRedirect = async (url: string, baseUrl = 'https://example.com') => {
   return authOptions.callbacks!.redirect!({ baseUrl, url })
 }
 
+describe('NextAuth logger', () => {
+  const runLoggerError = async (code: string, metadata: Error | { error: Error; providerId: string }) => {
+    const { authOptions } = await import('./authOptions')
+
+    authOptions.logger!.error!(code, metadata)
+  }
+
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    vi.resetModules()
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('reports an error with the NextAuth error code and logs it to the console', async () => {
+    const error = new Error('decryption operation failed')
+
+    await runLoggerError('JWT_SESSION_ERROR', error)
+
+    expect(reportError).toHaveBeenCalledWith(error, { attributes: { 'next_auth.error_code': 'JWT_SESSION_ERROR' } })
+    expect(consoleErrorSpy).toHaveBeenCalledWith('[next-auth][error][JWT_SESSION_ERROR]', error)
+  })
+
+  it('reports the nested error when NextAuth passes extra metadata', async () => {
+    const error = new Error('state mismatch')
+
+    await runLoggerError('OAUTH_CALLBACK_ERROR', { error, providerId: 'keycloak' })
+
+    expect(reportError).toHaveBeenCalledWith(error, { attributes: { 'next_auth.error_code': 'OAUTH_CALLBACK_ERROR' } })
+  })
+})
+
 describe('authentication token lifecycle', () => {
   beforeEach(() => {
     vi.resetModules()
