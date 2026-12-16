@@ -39,7 +39,11 @@ const getExceptionAttributes = (error: unknown): LogAttributes => {
     }
   }
 
-  return { 'exception.message': String(error) }
+  try {
+    return { 'exception.message': String(error) }
+  } catch {
+    return { 'exception.message': 'Thrown value could not be converted to a string' }
+  }
 }
 
 type ReportErrorOptions = Partial<ReportOptions>

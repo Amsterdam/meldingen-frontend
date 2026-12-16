@@ -91,6 +91,19 @@ describe('reporter', () => {
       expect(logRecord.attributes).toEqual({ 'exception.message': 'Plain string error' })
     })
 
+    it('uses a fallback message for a value that cannot be converted to a string', () => {
+      const valueWithoutPrototype = Object.create(null)
+
+      expect(() => reportError(valueWithoutPrototype)).not.toThrow()
+
+      const [logRecord] = getEmittedLogs()
+
+      expect(logRecord.body).toBe('Thrown value could not be converted to a string')
+      expect(logRecord.attributes).toEqual({
+        'exception.message': 'Thrown value could not be converted to a string',
+      })
+    })
+
     it('uses the given message, severity and attributes', () => {
       reportError(new Error('Original'), {
         attributes: { 'melding.id': 123 },
