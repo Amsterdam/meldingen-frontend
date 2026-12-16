@@ -116,10 +116,6 @@ const getProviders = () => {
   ]
 }
 
-// NextAuth passes either the error itself or an object with an `error` property
-const getNextAuthError = (metadata: unknown) =>
-  metadata && typeof metadata === 'object' && 'error' in metadata ? metadata.error : metadata
-
 export const authOptions: AuthOptions = {
   callbacks: {
     jwt: async ({ account, token, user }) => {
@@ -166,17 +162,6 @@ export const authOptions: AuthOptions = {
       session.error = token.error
 
       return session
-    },
-  },
-  // Replaces NextAuth's own console logger, e.g. for failed sign-ins or unreadable session cookies
-  logger: {
-    error: (code, metadata) => {
-      const error = getNextAuthError(metadata)
-
-      // Keeps the error visible in the terminal when no Collector is running
-      // eslint-disable-next-line no-console
-      console.error(`[next-auth][error][${code}]`, error)
-      reportError(error, { attributes: { 'next_auth.error_code': code } })
     },
   },
   providers: getProviders(),

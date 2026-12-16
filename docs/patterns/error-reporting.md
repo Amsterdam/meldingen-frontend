@@ -50,6 +50,7 @@ In practice that means:
   For example, a Route Handler that catches a failure and returns a `500` response, or a parser that falls back to an empty value.
 - **Errors inside libraries that hide them.**
   For example, NextAuth logs its own errors to the console, and its middleware treats an unreadable session cookie as signed out without logging anything.
+  We do not set NextAuth's `logger` option to report its errors: setting it also enables the unauthenticated `POST /api/auth/_log` endpoint, which would let anyone write records to the Collector.
 - **Calls that do not go through the API client.**
   For example, a plain `fetch` to an endpoint the API client does not cover, such as the Keycloak token endpoint.
   The request is still traced, but the trace does not say why it failed or what it meant for the user.
@@ -88,7 +89,7 @@ report({ message: 'Session cookie present but unreadable', severity: 'WARN' })
 - **`message`** describes what went wrong in a short sentence, such as `Failed to parse note document`.
   Keep it fixed: put variable values in `attributes`, so records can be grouped by message.
 - **`severity`** defaults to `ERROR`. Use `WARN` for situations that are suspicious but not a failure.
-- **`attributes`** add context. Use [OTel semantic convention](https://opentelemetry.io/docs/specs/semconv/) names where one exists, and a namespaced name otherwise, such as `next_auth.error_code`.
+- **`attributes`** add context. Use [OTel semantic convention](https://opentelemetry.io/docs/specs/semconv/) names where one exists, and a namespaced name otherwise.
   Which fields we add, and how we filter them, will be decided later.
 
 Tests mock the module with `vi.hoisted` and `vi.mock`, and assert that `reportError` was called with the expected error and message.
@@ -99,7 +100,6 @@ Tests mock the module with `vi.hoisted` and `vi.mock`, and assert that `reportEr
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- |
 | `src/instrumentation.ts` (`onRequestError`)           | Uncaught server errors                                                                 | `ERROR`  |
 | `src/app/_authentication/authOptions.ts`              | A failed access token refresh (Keycloak)                                               | `ERROR`  |
-| `src/app/_authentication/authOptions.ts` (`logger`)   | NextAuth errors, with their NextAuth error code. Also printed to the console.          | `ERROR`  |
 | `src/proxy.ts`                                        | A session cookie NextAuth cannot read, e.g. after `NEXTAUTH_SECRET` changed            | `WARN`   |
 | `src/app/_utils/parseNoteDocument.ts`                 | A note document that cannot be parsed and is treated as empty                          | `ERROR`  |
 | `src/app/api/melding/[meldingId]/attachment/route.ts` | A failure while forwarding an attachment upload to the back end                        | `ERROR`  |
