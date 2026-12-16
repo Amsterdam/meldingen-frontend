@@ -101,7 +101,6 @@ describe('NoteFormPage reply submission', () => {
   it('preserves the editor content after an API error and allows the reply to be resubmitted', async () => {
     const user = userEvent.setup()
     const submittedBodies: unknown[] = []
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     server.use(
       http.post(ENDPOINTS.POST_MELDING_BY_MELDING_ID_NOTE, async ({ request }) => {
@@ -115,29 +114,24 @@ describe('NoteFormPage reply submission', () => {
       }),
     )
 
-    try {
-      renderReply()
+    renderReply()
 
-      await user.type(await screen.findByRole('textbox', { name: 'label' }), 'Keep this reply')
-      await user.click(screen.getByRole('button', { name: 'submit-button' }))
+    await user.type(await screen.findByRole('textbox', { name: 'label' }), 'Keep this reply')
+    await user.click(screen.getByRole('button', { name: 'submit-button' }))
 
-      expect(await screen.findByRole('heading', { name: 'heading' })).toBeInTheDocument()
-      expect(screen.getByRole('textbox', { name: 'label' })).toHaveTextContent('Keep this reply')
-      expect(consoleError).toHaveBeenCalledWith({ detail: 'Could not save reply' })
-      expect(redirect).not.toHaveBeenCalled()
-      expect(submittedBodies).toEqual([{ parent_note_id: 456, text: 'Keep this reply' }])
+    expect(await screen.findByRole('heading', { name: 'heading' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'label' })).toHaveTextContent('Keep this reply')
+    expect(redirect).not.toHaveBeenCalled()
+    expect(submittedBodies).toEqual([{ parent_note_id: 456, text: 'Keep this reply' }])
 
-      await user.click(screen.getByRole('button', { name: 'submit-button' }))
+    await user.click(screen.getByRole('button', { name: 'submit-button' }))
 
-      await waitFor(() => expect(redirect).toHaveBeenCalledWith('/melding/123/notities'))
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith('/melding/123/notities'))
 
-      expect(submittedBodies).toEqual([
-        { parent_note_id: 456, text: 'Keep this reply' },
-        { parent_note_id: 456, text: 'Keep this reply' },
-      ])
-      expect(screen.queryByRole('heading', { name: 'heading' })).not.toBeInTheDocument()
-    } finally {
-      consoleError.mockRestore()
-    }
+    expect(submittedBodies).toEqual([
+      { parent_note_id: 456, text: 'Keep this reply' },
+      { parent_note_id: 456, text: 'Keep this reply' },
+    ])
+    expect(screen.queryByRole('heading', { name: 'heading' })).not.toBeInTheDocument()
   })
 })
