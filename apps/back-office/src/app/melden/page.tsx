@@ -11,6 +11,7 @@ import {
   getStaticFormByStaticFormId,
   getUserMe,
 } from '~/app/_api-client/proxy'
+import { report } from '~/app/_utils/errorReporting/report'
 
 const fetchPrimaryTextArea = async () => {
   const { data: staticFormsData, error: staticFormsError } = await getStaticForm()
@@ -60,17 +61,26 @@ const fetchClassifications = async () => {
   return data
 }
 
+// Prefilling is non-blocking: when it fails, the form still renders without the existing answers
 const fetchExistingMelding = async (id: number) => {
-  const { data: existingMelding } = await getMeldingByMeldingId({ path: { melding_id: id } })
+  const { data: existingMelding, error } = await getMeldingByMeldingId({ path: { melding_id: id } })
+
+  if (error) {
+    report({ attributes: { 'melding.id': id }, message: 'Failed to prefill existing melding', severity: 'WARN' })
+  }
 
   return existingMelding
 }
 
 const fetchNote = async (meldingId: number) => {
-  const [{ data: notes }, { data: currentUser }] = await Promise.all([
+  const [{ data: notes, error: notesError }, { data: currentUser, error: currentUserError }] = await Promise.all([
     getMeldingByMeldingIdNote({ path: { melding_id: meldingId } }),
     getUserMe(),
   ])
+
+  if (notesError || currentUserError) {
+    report({ attributes: { 'melding.id': meldingId }, message: 'Failed to prefill existing note', severity: 'WARN' })
+  }
 
   // Return the first note that belongs to the current user, if any
   // This prevents returning other users' notes, which the current user is not allowed to update
