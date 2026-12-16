@@ -12,3 +12,18 @@ test('shows the Back Office not-found page for an unknown URL', async ({ page })
   await expect(page.getByRole('heading', { exact: true, level: 1, name: t.title })).toBeVisible()
   await expect(page.getByText(t.description, { exact: true })).toBeVisible()
 })
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('renders the request-dependent overview', async ({ page }) => {
+    const response = await page.goto('./')
+    const heading = page.getByRole('main').getByRole('heading', { level: 1 })
+    const [titlePrefix, titleSuffix] = translations.overview.title.split('{meldingenCount}')
+
+    expect(response?.status()).toBe(200)
+    await expect(heading).toBeVisible()
+    await expect(heading).toContainText(titlePrefix)
+    await expect(heading).toContainText(titleSuffix)
+  })
+})
