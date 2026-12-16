@@ -2,9 +2,9 @@
 
 import {
   Button,
-  CharacterCount,
   ErrorMessage,
   Field,
+  FormFieldStatus,
   Heading,
   Label,
   Paragraph,
@@ -115,7 +115,9 @@ export const ChangeCategory = ({ classifications, meldingClassification, melding
               onChange={(e) => setCharacterCount(e.target.value.length)}
               rows={12}
             />
-            <CharacterCount length={characterCount} maxLength={REASON_COUNT_MAX_LENGTH} />
+            <FormFieldStatus>
+              <FormFieldStatus.CharacterCount length={characterCount} maxLength={REASON_COUNT_MAX_LENGTH} />
+            </FormFieldStatus>
           </Field>
           <Row alignVertical="center" role="group">
             <Button type="submit">{t('submit-button')}</Button>
