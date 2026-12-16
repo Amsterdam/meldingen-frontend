@@ -56,8 +56,6 @@ Both the previous and next panel paths are calculated by skipping over panels th
 
 Components on a visible page can also be shown or hidden conditionally. A component can be hidden based on answers given on previous pages, or toggled in real time based on the value of another component on the same page.
 
-The form renderer tracks only answers referenced by conditional rules. Other inputs remain uncontrolled and do not trigger form-wide updates when edited. Markdown descriptions are memoized to avoid reparsing unchanged text during input updates.
-
 ### Implementation trade-off
 
 Conditional visibility can be implemented using CSS or JavaScript:
