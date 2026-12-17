@@ -10,8 +10,10 @@ import { clientEnv } from '~/env/client'
  * Never throws: a failed report must not break the page.
  */
 
-// A broken page can throw the same error in a loop. These limits keep it from flooding the endpoint.
-const MAX_REPORTS_PER_PAGE_LOAD = 10
+// The same error is sent only once per page load, so an error thrown in a loop is reported once.
+// The maximum is a safety net for errors whose message changes on every throw (an id or a timestamp in it),
+// which the duplicate check cannot catch. Normal use stays far below it.
+const MAX_REPORTS_PER_PAGE_LOAD = 20
 const sentReportKeys = new Set<string>()
 
 const getErrorDetails = (error: unknown) => {

@@ -70,12 +70,12 @@ describe('reportClientError', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('sends at most 10 reports per page load', () => {
-    for (let index = 0; index < 15; index++) {
+  it('sends at most 20 reports per page load', () => {
+    for (let index = 0; index < 30; index++) {
       reportClientError(new Error(`Error ${index}`), { message: 'Failed to render page', source: 'error-boundary' })
     }
 
-    expect(fetchSpy).toHaveBeenCalledTimes(10)
+    expect(fetchSpy).toHaveBeenCalledTimes(20)
   })
 
   it('does not throw when sending the report fails', async () => {
