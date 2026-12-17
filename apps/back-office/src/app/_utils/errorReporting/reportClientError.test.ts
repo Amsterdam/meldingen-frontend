@@ -40,14 +40,6 @@ describe('reportClientError', () => {
     })
   })
 
-  it('sends the digest of an error that has one', () => {
-    const error = Object.assign(new Error('Server error'), { digest: '12345' })
-
-    reportClientError(error, { message: 'Failed to render page', source: 'error-boundary' })
-
-    expect(getSentBody()).toEqual(expect.objectContaining({ digest: '12345' }))
-  })
-
   it('sends a value that is not an Error as the error message', () => {
     reportClientError(
       { detail: 'Not found' },

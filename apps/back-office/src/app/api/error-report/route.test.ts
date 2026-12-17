@@ -14,7 +14,6 @@ const SAME_ORIGIN_HEADERS = { host: PUBLIC_HOST, origin: `https://${PUBLIC_HOST}
 const INTERNAL_URL = 'http://0.0.0.0:3002/api/error-report'
 
 const VALID_REPORT: ClientErrorReport = {
-  digest: '12345',
   errorMessage: 'Cannot read properties of undefined',
   errorType: 'TypeError',
   message: 'Failed to render page',
@@ -48,7 +47,6 @@ describe('POST /api/error-report', () => {
         'exception.message': 'Cannot read properties of undefined',
         'exception.stacktrace': 'TypeError: Cannot read properties of undefined\n    at Page',
         'exception.type': 'TypeError',
-        'next.error.digest': '12345',
         'report.origin': 'browser',
         'report.source': 'error-boundary',
         'url.path': '/melding/1',

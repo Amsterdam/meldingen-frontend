@@ -18,7 +18,6 @@ const MAX_BODY_BYTES = 64 * 1024
 
 // Unknown fields are rejected, so the browser can only write the fields listed here
 const clientErrorReportSchema = z.strictObject({
-  digest: z.string().optional(),
   errorMessage: z.string().optional(),
   errorType: z.string().optional(),
   message: z.string().min(1),
@@ -72,14 +71,13 @@ export const POST = async (request: NextRequest) => {
     return NextResponse.json({ detail: 'Invalid report' }, { status: 400 })
   }
 
-  const { digest, errorMessage, errorType, message, pathname, severity, source, stack } = result.data
+  const { errorMessage, errorType, message, pathname, severity, source, stack } = result.data
 
   report({
     attributes: {
       'exception.message': errorMessage,
       'exception.stacktrace': stack,
       'exception.type': errorType,
-      'next.error.digest': digest,
       'report.origin': 'browser',
       'report.source': source,
       'url.path': pathname,
