@@ -15,7 +15,6 @@ export const CLIENT_ERROR_SEVERITIES = ['ERROR', 'WARN'] as const
 export type ClientErrorSeverity = (typeof CLIENT_ERROR_SEVERITIES)[number]
 
 export type ClientErrorReport = {
-  digest?: string
   errorMessage?: string
   errorType?: string
   message: string
