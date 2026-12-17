@@ -9,6 +9,10 @@ import { textAreaComponent } from '~/mocks/data'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 
+const { reportClientError } = vi.hoisted(() => ({ reportClientError: vi.fn() }))
+
+vi.mock('~/app/_utils/errorReporting/reportClientError', () => ({ reportClientError }))
+
 type StartPrefetchingTransition = Parameters<typeof PrimaryField>[0]['startPrefetchingTransition']
 
 const startPrefetchingTransitionMock: StartPrefetchingTransition = (callback) => {
@@ -88,8 +92,6 @@ describe('PrimaryField', () => {
 
   describe('handleBlur', () => {
     it('returns early when the textarea is empty', async () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
       const user = userEvent.setup()
 
       const { container } = render(<PrimaryField {...defaultProps} />)
@@ -100,14 +102,10 @@ describe('PrimaryField', () => {
       const hiddenInput = container.querySelector('input[name="prefetchedMelding"]')
 
       expect(hiddenInput).toBeNull()
-      expect(consoleSpy).not.toHaveBeenCalled()
-
-      consoleSpy.mockRestore()
+      expect(reportClientError).not.toHaveBeenCalled()
     })
 
     it('returns early when the text matches the initial value', async () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
       const user = userEvent.setup()
 
       const { container } = render(<PrimaryField {...defaultProps} defaultValue="existing text" />)
@@ -118,9 +116,7 @@ describe('PrimaryField', () => {
       const hiddenInput = container.querySelector('input[name="prefetchedMelding"]')
 
       expect(hiddenInput).toBeNull()
-      expect(consoleSpy).not.toHaveBeenCalled()
-
-      consoleSpy.mockRestore()
+      expect(reportClientError).not.toHaveBeenCalled()
     })
 
     it('uses a PATCH request when existingId and existingToken are provided', async () => {
@@ -157,8 +153,8 @@ describe('PrimaryField', () => {
       spy.mockRestore()
     })
 
-    it('logs an error to the console when the API returns an error', async () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    it('does not report an error response, which the backend already traced', async () => {
+      const spy = vi.spyOn(apiClient, 'postMelding')
 
       server.use(http.post(ENDPOINTS.POST_MELDING, () => HttpResponse.json('some error', { status: 400 })))
 
@@ -170,10 +166,34 @@ describe('PrimaryField', () => {
       await user.tab()
 
       await waitFor(() => {
-        expect(consoleSpy).toHaveBeenCalledWith('some error')
+        expect(spy).toHaveBeenCalled()
       })
 
-      consoleSpy.mockRestore()
+      expect(reportClientError).not.toHaveBeenCalled()
+      expect(defaultProps.onMeldingPrefetched).not.toHaveBeenCalled()
+
+      spy.mockRestore()
+    })
+
+    it('reports a request that got no response', async () => {
+      server.use(http.post(ENDPOINTS.POST_MELDING, () => HttpResponse.error()))
+
+      const user = userEvent.setup()
+
+      render(<PrimaryField {...defaultProps} />)
+
+      await user.type(screen.getByRole('textbox', { name: textAreaComponent.label }), 'Hello world')
+      await user.tab()
+
+      await waitFor(() => {
+        expect(reportClientError).toHaveBeenCalledWith(expect.any(TypeError), {
+          message: 'Failed to prefetch melding',
+          severity: 'WARN',
+          source: 'call-site',
+        })
+      })
+
+      expect(defaultProps.onMeldingPrefetched).not.toHaveBeenCalled()
     })
 
     it('calls onMeldingPrefetched with the correct data when the API call is successful', async () => {
@@ -196,25 +216,6 @@ describe('PrimaryField', () => {
           token: 'test-token',
         })
       })
-    })
-
-    it('logs an error when the API call throws', async () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-      server.use(http.post(ENDPOINTS.POST_MELDING, () => HttpResponse.error()))
-
-      const user = userEvent.setup()
-
-      render(<PrimaryField {...defaultProps} />)
-
-      await user.type(screen.getByRole('textbox', { name: textAreaComponent.label }), 'Hello world')
-      await user.tab()
-
-      await waitFor(() => {
-        expect(consoleSpy).toHaveBeenCalledWith(expect.any(TypeError))
-      })
-
-      consoleSpy.mockRestore()
     })
   })
 })
