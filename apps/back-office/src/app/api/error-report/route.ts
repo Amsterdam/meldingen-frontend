@@ -9,11 +9,7 @@ import { CLIENT_ERROR_SEVERITIES, CLIENT_ERROR_SOURCES } from '~/app/_utils/erro
 import { report } from '~/app/_utils/errorReporting/report'
 import { isSameOriginRequest } from '~/app/_utils/isSameOriginRequest'
 
-// Limits how much one report can write to the Collector. Set to the browser's limit for `keepalive`
-// requests (64 KB), so every report `reportClientError` can send is accepted. A larger report is rejected
-// rather than trimmed; real browser errors are usually a few KB.
-// Next.js sets no body limit for Route Handlers. The only one that applies here is the proxy's
-// `proxyClientMaxBodySize` (10 MB by default), and it cuts the body short instead of rejecting it.
+// The browser's limit for keepalive requests
 const MAX_BODY_BYTES = 64 * 1024
 
 // Unknown fields are rejected, so the browser can only write the fields listed here
@@ -35,13 +31,6 @@ const parseJson = (text: string): unknown => {
   }
 }
 
-/**
- * Receives error reports from the browser (see `reportClientError`) and sends them to the OTel Collector.
- *
- * Anyone with a session can write records through this endpoint, so it only accepts a small, fixed
- * set of fields. Every record gets `report.origin: browser`, so it can be told apart from records
- * the server writes itself: its content comes from the browser and cannot be trusted.
- */
 export const POST = async (request: NextRequest) => {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ detail: 'Invalid origin' }, { status: 403 })
@@ -58,7 +47,6 @@ export const POST = async (request: NextRequest) => {
     return NextResponse.json({ detail: 'Expected application/json' }, { status: 415 })
   }
 
-  // proxy.ts has already read the whole body into memory, so checking Content-Length first would save nothing
   const body = await request.text()
 
   if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) {
