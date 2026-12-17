@@ -174,6 +174,6 @@ The Network tab shows a `POST` to `/api/error-report` with a `204` response.
 ## Not covered yet
 
 - **`global-error.tsx`.** Errors in the root layout's client components show Next.js's default page and are not reported from the browser yet. See the Jira ticket.
-- **Code that runs on both the server and in the browser.** There is no helper yet that picks `report` or `reportClientError` by environment, so `parseNoteDocument` still logs to the console.
+- **`parseNoteDocument`.** It only runs in server actions, but its file is also imported by client components for `markdownManager`. Importing `report` there would add OpenTelemetry to the browser bundle, so it still logs to the console. Moving `parseNoteDocument` to a server-only file would fix this.
 - **Filtering and enriching data.** Screening records for sensitive data and adding fields will be done at a later stage.
 - **The Melding form and Admin.** Only the Back Office reports errors for now.
