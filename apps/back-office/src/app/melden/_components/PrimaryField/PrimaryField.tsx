@@ -56,8 +56,8 @@ export const PrimaryField = ({
             : await postMelding({ body: { text } })
 
         if (error) {
-          // The backend traces failed responses. Without a response, the request never reached it.
-          if (response) return
+          // Skip backend-traced HTTP errors; report client-side decoding errors.
+          if (response && !response.ok) return
 
           throw error
         }
