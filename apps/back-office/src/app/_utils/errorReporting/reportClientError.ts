@@ -3,16 +3,6 @@ import type { ClientErrorReport, ClientErrorSeverity, ClientErrorSource } from '
 import { CLIENT_ERROR_REPORT_PATH } from './clientErrorReport'
 import { clientEnv } from '~/env/client'
 
-/**
- * Sends an error from the browser to `/api/error-report`, which passes it on to the OTel Collector.
- * Use `report` or `reportError` from `./report` on the server instead.
- *
- * Never throws: a failed report must not break the page.
- */
-
-// The same error is sent only once per page load, so an error thrown in a loop is reported once.
-// The maximum is a safety net for errors whose message changes on every throw (an id or a timestamp in it),
-// which the duplicate check cannot catch. Normal use stays far below it.
 const MAX_REPORTS_PER_PAGE_LOAD = 20
 const sentReportKeys = new Set<string>()
 
@@ -30,6 +20,7 @@ type ReportClientErrorOptions = {
   source: ClientErrorSource
 }
 
+/** Sends an error from the browser to /api/error-report. Never throws. See docs/patterns/error-reporting.md */
 export const reportClientError = (
   error: unknown,
   { message, severity = 'ERROR', source }: ReportClientErrorOptions,
@@ -61,6 +52,6 @@ export const reportClientError = (
       method: 'POST',
     }).catch(() => undefined)
   } catch {
-    // Reporting is best effort, see above
+    // A failed report must not break the page
   }
 }
