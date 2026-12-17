@@ -5,26 +5,8 @@ import { NextResponse } from 'next/server'
 
 import { authOptions } from '~/app/_authentication/authOptions'
 import { reportError } from '~/app/_utils/errorReporting/report'
+import { isSameOriginRequest } from '~/app/_utils/isSameOriginRequest'
 import { serverEnv } from '~/env/server'
-
-/**
- * Route Handlers get none of the CSRF protection Next.js builds into Server Actions
- * (an Origin/Host check on every request). We add it back here by hand, since this
- * endpoint changes state (creates an attachment) and is reachable with a plain <form>
- * or XHR from anywhere unless we reject cross-origin requests ourselves.
- */
-const isSameOriginRequest = (request: NextRequest) => {
-  const origin = request.headers.get('origin')
-
-  if (!origin || !URL.canParse(origin)) return false
-
-  // `request.nextUrl.origin` reflects the app's internal bind address, not the URL users
-  // reach through a proxy. So we compare the Origin host with `x-forwarded-host`
-  // (or `host`), like Next.js does for Server Actions.
-  const host = request.headers.get('x-forwarded-host')?.split(',')[0].trim() || request.headers.get('host')
-
-  return new URL(origin).host === host
-}
 
 /**
  * Streams an attachment upload to the backend, adding the session's access token.
