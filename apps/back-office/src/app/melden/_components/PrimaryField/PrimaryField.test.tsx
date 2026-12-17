@@ -175,6 +175,32 @@ describe('PrimaryField', () => {
       spy.mockRestore()
     })
 
+    it('reports an error when a successful response cannot be decoded', async () => {
+      server.use(
+        http.post(
+          ENDPOINTS.POST_MELDING,
+          () => new HttpResponse('{"invalid":', { headers: { 'Content-Type': 'application/json' }, status: 200 }),
+        ),
+      )
+
+      const user = userEvent.setup()
+
+      render(<PrimaryField {...defaultProps} />)
+
+      await user.type(screen.getByRole('textbox', { name: textAreaComponent.label }), 'Hello world')
+      await user.tab()
+
+      await waitFor(() => {
+        expect(reportClientError).toHaveBeenCalledWith(expect.any(SyntaxError), {
+          message: 'Failed to prefetch melding',
+          severity: 'WARN',
+          source: 'call-site',
+        })
+      })
+
+      expect(defaultProps.onMeldingPrefetched).not.toHaveBeenCalled()
+    })
+
     it('reports a request that got no response', async () => {
       server.use(http.post(ENDPOINTS.POST_MELDING, () => HttpResponse.error()))
 
