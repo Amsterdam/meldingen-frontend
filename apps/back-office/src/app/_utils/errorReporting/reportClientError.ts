@@ -18,9 +18,7 @@ const sentReportKeys = new Set<string>()
 
 const getErrorDetails = (error: unknown) => {
   if (error instanceof Error) {
-    const digest = 'digest' in error ? String(error.digest) : undefined
-
-    return { digest, errorMessage: error.message, errorType: error.name, stack: error.stack }
+    return { errorMessage: error.message, errorType: error.name, stack: error.stack }
   }
 
   return { errorMessage: String(error) }
@@ -37,7 +35,7 @@ export const reportClientError = (
   { message, severity = 'ERROR', source }: ReportClientErrorOptions,
 ) => {
   try {
-    const { digest, errorMessage, errorType, stack } = getErrorDetails(error)
+    const { errorMessage, errorType, stack } = getErrorDetails(error)
 
     const reportKey = `${message}|${errorMessage}`
 
@@ -46,7 +44,6 @@ export const reportClientError = (
     sentReportKeys.add(reportKey)
 
     const body: ClientErrorReport = {
-      digest,
       errorMessage,
       errorType,
       message,
