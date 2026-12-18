@@ -86,7 +86,7 @@ describe('useAddMarkersToMap', () => {
     expect(mockMarkerLayerRef.current).toBeInstanceOf(LeafletMarkerClusterGroup)
   })
 
-  it('keeps an expanded cluster open when selecting and deselecting its assets', () => {
+  it('preserves the open cluster across refreshes and selection changes, closing it when another opens', () => {
     vi.useFakeTimers()
     vi.stubGlobal(
       'matchMedia',
@@ -113,39 +113,60 @@ describe('useAddMarkersToMap', () => {
       ...feature,
       geometry: { coordinates: [4.9, 52.3], type: 'Point' },
     }))
+    const otherClusterFeatures: Feature[] = containerAssets.map((feature) => ({
+      ...feature,
+      geometry: { coordinates: [4.903, 52.3], type: 'Point' },
+      id: `${feature.id}.other`,
+    }))
+    const allFeatures = [...features, ...otherClusterFeatures]
     const markerLayerRef: RefObject<Layer | null> = { current: null }
     const onSelectedMarkersChange = vi.fn<(selection: Feature[]) => void>()
     const { rerender, unmount } = renderHook(
-      ({ selectedMarkers }: { selectedMarkers: Feature[] }) =>
+      ({ features: currentFeatures, selectedMarkers }: { features: Feature[]; selectedMarkers: Feature[] }) =>
         useAddMarkersToMap({
           ...defaultProps,
-          features,
+          features: currentFeatures,
           map,
           markerLayerRef,
           onSelectedMarkersChange: (selection) => onSelectedMarkersChange(selection),
           selectedMarkers,
         }),
-      { initialProps: { selectedMarkers: [] as Feature[] } },
+      { initialProps: { features: allFeatures, selectedMarkers: [] as Feature[] } },
     )
 
     try {
       const group = markerLayerRef.current as Layer & LeafletMarkerClusterGroup
-      const markers = group.getLayers() as unknown as L.Marker[]
+      const allMarkers = group.getLayers() as unknown as L.Marker[]
+      const markers = allMarkers.filter((marker) => marker.getLatLng().lng === 4.9)
+      const otherMarkers = allMarkers.filter((marker) => marker.getLatLng().lng !== 4.9)
       const cluster = group.getVisibleParent(markers[0]) as unknown as MarkerCluster
+      const otherCluster = group.getVisibleParent(otherMarkers[0]) as unknown as MarkerCluster
       const onUnspiderfied = vi.fn()
 
       group.on('unspiderfied', onUnspiderfied)
+      fireEvent.click(cluster.getElement()!)
       act(() => {
-        cluster.spiderfy()
         vi.runAllTimers()
       })
 
+      expect(map.getZoom()).toBe(16)
       expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+
+      // WFS responses return new objects and may reorder assets without changing them.
+      // Such a refresh must not replace markers or collapse the open cluster.
+      const refreshedFeatures = structuredClone(allFeatures).reverse()
+
+      rerender({ features: refreshedFeatures, selectedMarkers: [] })
+
+      expect(markerLayerRef.current).toBe(group)
+      expect(group.getLayers()).toEqual(expect.arrayContaining(markers))
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(onUnspiderfied).not.toHaveBeenCalled()
 
       fireEvent.click(markers[0].getElement()!)
       const selection = onSelectedMarkersChange.mock.lastCall![0]
 
-      rerender({ selectedMarkers: selection })
+      rerender({ features: refreshedFeatures, selectedMarkers: selection })
 
       expect(markerLayerRef.current).toBe(group)
       expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
@@ -155,13 +176,34 @@ describe('useAddMarkersToMap', () => {
 
       fireEvent.click(markers[0].getElement()!)
       expect(onSelectedMarkersChange).toHaveBeenLastCalledWith([])
-      rerender({ selectedMarkers: [] })
+      rerender({ features: refreshedFeatures, selectedMarkers: [] })
 
       expect(markerLayerRef.current).toBe(group)
       expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
       expect(onUnspiderfied).not.toHaveBeenCalled()
       expect(markers[0].getIcon().options.iconSize).toEqual([44, 44])
       expect(cluster.getElement()).not.toHaveClass('active')
+
+      fireEvent.click(otherCluster.getElement()!)
+      act(() => vi.runAllTimers())
+
+      expect(markers.every((marker) => !map.hasLayer(marker))).toBe(true)
+      expect(otherMarkers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(onUnspiderfied).toHaveBeenCalledTimes(1)
+
+      fireEvent.click(cluster.getElement()!)
+      act(() => vi.runAllTimers())
+
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(otherMarkers.every((marker) => !map.hasLayer(marker))).toBe(true)
+      expect(onUnspiderfied).toHaveBeenCalledTimes(2)
+
+      fireEvent.click(cluster.getElement()!)
+      act(() => vi.runAllTimers())
+
+      expect(markers.every((marker) => !map.hasLayer(marker))).toBe(true)
+      expect(otherMarkers.every((marker) => !map.hasLayer(marker))).toBe(true)
+      expect(map.getZoom()).toBe(16)
     } finally {
       unmount()
       map.remove()
@@ -170,6 +212,127 @@ describe('useAddMarkersToMap', () => {
       Reflect.deleteProperty(Element.prototype, 'animate')
       Reflect.deleteProperty(Element.prototype, 'getAnimations')
     }
+  })
+
+  it('keeps default zoom and ordinary markers visible while allowing only one spiderfied cluster', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    )
+    vi.stubGlobal('SVGGeometryElement', class extends SVGElement {})
+    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: vi.fn() })
+    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] })
+
+    const mapContainer = document.createElement('div')
+
+    Object.defineProperties(mapContainer, {
+      clientHeight: { value: 600 },
+      clientWidth: { value: 800 },
+    })
+
+    const map = L.map(mapContainer, {
+      center: [52.3, 4.9],
+      maxZoom: 16,
+      renderer: new L.SVG(),
+      zoom: 11,
+    })
+    const features: Feature[] = containerAssets.map((feature, index) => ({
+      ...feature,
+      geometry: { coordinates: [4.9 + index * 0.002, 52.3], type: 'Point' },
+    }))
+    const markerLayerRef: RefObject<Layer | null> = { current: null }
+    const props = { ...defaultProps, features, map, markerLayerRef }
+    const { rerender, unmount } = renderHook((hookProps) => useAddMarkersToMap(hookProps), { initialProps: props })
+
+    try {
+      const group = markerLayerRef.current as unknown as LeafletMarkerClusterGroup
+      const markers = group.getLayers() as unknown as L.Marker[]
+      const cluster = group.getVisibleParent(markers[0]) as unknown as MarkerCluster
+
+      expect(group.getVisibleParent(markers[1])).toBe(cluster)
+      fireEvent.click(cluster.getElement()!)
+      act(() => vi.runAllTimers())
+
+      expect(map.getZoom()).toBeGreaterThan(11)
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+
+      const nearbyClusters: Feature[] = [4.906, 4.909].flatMap((lng) =>
+        containerAssets.map((feature) => ({
+          ...feature,
+          geometry: { coordinates: [lng, 52.3], type: 'Point' },
+          id: `${feature.id}.${lng}`,
+        })),
+      )
+
+      rerender({ ...props, features: [...features, ...nearbyClusters] })
+
+      const allMarkers = group.getLayers() as unknown as L.Marker[]
+      const secondClusterMarkers = allMarkers.filter((marker) => marker.getLatLng().lng === 4.906)
+      const thirdClusterMarkers = allMarkers.filter((marker) => marker.getLatLng().lng === 4.909)
+      const secondCluster = group.getVisibleParent(secondClusterMarkers[0]) as unknown as MarkerCluster
+      const thirdCluster = group.getVisibleParent(thirdClusterMarkers[0]) as unknown as MarkerCluster
+
+      fireEvent.click(secondCluster.getElement()!)
+      act(() => vi.runAllTimers())
+
+      expect(secondClusterMarkers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+
+      fireEvent.click(thirdCluster.getElement()!)
+      act(() => vi.runAllTimers())
+
+      expect(secondClusterMarkers.every((marker) => !map.hasLayer(marker))).toBe(true)
+      expect(thirdClusterMarkers.every((marker) => map.hasLayer(marker))).toBe(true)
+      expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
+    } finally {
+      unmount()
+      map.remove()
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(Element.prototype, 'animate')
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    }
+  })
+
+  it('reconciles added, moved, updated and removed assets without replacing unchanged markers', () => {
+    const markerLayerRef: RefObject<Layer | null> = { current: null }
+    const onSelectedMarkersChange = vi.fn()
+    const props = { ...defaultProps, features: containerAssets, markerLayerRef, onSelectedMarkersChange }
+    const { rerender } = renderHook((hookProps) => useAddMarkersToMap(hookProps), { initialProps: props })
+    const group = markerLayerRef.current as unknown as LeafletMarkerClusterGroup
+    const markers = group.getLayers() as unknown as L.Marker[]
+    const unchangedMarker = markers.find((marker) => marker.getLatLng().lat === 52.3)!
+    const movedMarker = markers.find((marker) => marker !== unchangedMarker)!
+    const updatedFeature: Feature = {
+      ...containerAssets[0],
+      properties: { ...containerAssets[0].properties, name: 'Updated container' },
+    }
+    const movedFeature: Feature = {
+      ...containerAssets[1],
+      geometry: { coordinates: [4.91, 52.41], type: 'Point' },
+    }
+    const addedFeature: Feature = { ...containerAssets[0], id: 'container.3' }
+
+    rerender({ ...props, features: [updatedFeature, movedFeature, addedFeature] })
+
+    expect(markerLayerRef.current).toBe(group)
+    expect(group.getLayers()).toHaveLength(3)
+    expect(group.getLayers()).toEqual(expect.arrayContaining([unchangedMarker, movedMarker]))
+    expect(movedMarker.getLatLng()).toEqual(L.latLng(52.41, 4.91))
+
+    unchangedMarker.fire('click')
+    expect(onSelectedMarkersChange).toHaveBeenLastCalledWith([updatedFeature])
+
+    rerender({ ...props, features: [updatedFeature] })
+    expect(group.getLayers()).toEqual([unchangedMarker])
+
+    rerender({ ...props, features: [] })
+    expect(group.getLayers()).toEqual([])
+
+    rerender({ ...props, features: [updatedFeature] })
+    expect(markerLayerRef.current).toBe(group)
+    expect(group.getLayers()).toHaveLength(1)
   })
 
   it('marks a cluster as active when it contains a selected feature', () => {

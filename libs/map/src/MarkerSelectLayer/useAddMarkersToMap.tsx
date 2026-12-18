@@ -1,4 +1,4 @@
-import type { Layer, Map as LeafletMap, PointExpression } from 'leaflet'
+import type { LatLng, Layer, Map as LeafletMap, PointExpression } from 'leaflet'
 import type { MarkerCluster } from 'leaflet.markercluster'
 import type { RefObject } from 'react'
 
@@ -56,7 +56,7 @@ export const useAddMarkersToMap = ({
   selectedMarkers,
   updateSelectedPoint,
 }: Props) => {
-  const markerFeatures = useRef(new Map<Marker, Feature>())
+  const markerFeatures = useRef(new Map<Marker, { feature: Feature; position: LatLng }>())
   const clusterGroupRef = useRef<(Layer & MarkerClusterGroup) | null>(null)
 
   const updateMarkerIcon = useEffectEvent((marker: Marker, feature: Feature) => {
@@ -82,9 +82,9 @@ export const useAddMarkersToMap = ({
   const createCurrentClusterIcon = useEffectEvent((cluster: MarkerCluster) => {
     const selectedMarkerIds = new Set(selectedMarkers.map(({ id }) => id))
     const isActive = cluster.getAllChildMarkers().some((marker) => {
-      const feature = markerFeatures.current.get(marker)
+      const asset = markerFeatures.current.get(marker)
 
-      return feature != null && selectedMarkerIds.has(feature.id)
+      return asset != null && selectedMarkerIds.has(asset.feature.id)
     })
 
     return createClusterIcon(cluster, isActive)
@@ -121,48 +121,97 @@ export const useAddMarkersToMap = ({
     updateSelectedPoint(point)
   })
 
+  // Keep the group alive across asset refreshes so a late WFS response
+  // does not collapse an expanded cluster. Dispose it when the map changes or unmounts.
   useEffect(() => {
-    if (!map || features.length === 0) return
+    const markers = markerFeatures.current
+
+    return () => {
+      clusterGroupRef.current?.clearLayers()
+      clusterGroupRef.current?.remove()
+      markers.clear()
+      clusterGroupRef.current = null
+      markerLayerRef.current = null
+    }
+  }, [map, markerLayerRef])
+
+  useEffect(() => {
+    if (!map) return
 
     const markers = markerFeatures.current
 
-    markerLayerRef.current?.remove()
+    if (!clusterGroupRef.current) {
+      if (features.length === 0) return
 
-    // The v2 declarations omit inherited Leaflet 1 layer methods, which the runtime group still provides.
-    const markerClusterGroup = new MarkerClusterGroup({
-      iconCreateFunction: createCurrentClusterIcon,
-      showCoverageOnHover: false,
-    }) as unknown as Layer & MarkerClusterGroup
+      markerLayerRef.current?.remove()
 
-    for (const feature of features) {
+      // The v2 declarations omit inherited Leaflet 1 layer methods, which the runtime group still provides.
+      clusterGroupRef.current = new MarkerClusterGroup({
+        iconCreateFunction: createCurrentClusterIcon,
+        showCoverageOnHover: false,
+      }) as unknown as Layer & MarkerClusterGroup
+      markerLayerRef.current = clusterGroupRef.current
+    }
+
+    const group = clusterGroupRef.current
+
+    // Reconcile assets by ID instead of rebuilding the layer.
+    // Unchanged markers retain their cluster membership and expanded state.
+    const nextFeatures = new Map(features.map((feature) => [feature.id, feature]))
+    const markersById = new Map([...markers].map(([marker, { feature }]) => [feature.id, marker]))
+
+    for (const [marker, { feature }] of markers) {
+      if (nextFeatures.get(feature.id)?.geometry?.type !== 'Point') {
+        group.removeLayer(marker)
+        markers.delete(marker)
+      }
+    }
+
+    for (const feature of nextFeatures.values()) {
       if (!feature.geometry || feature.geometry.type !== 'Point') continue
 
       const geometry = feature.geometry
       const [lng, lat] = geometry.coordinates
-      const latlng = latLng(lat, lng)
-      const marker = new Marker(latlng, {
+      const position = latLng(lat, lng)
+      const existingMarker = markersById.get(feature.id)
+
+      if (existingMarker) {
+        // Spiderfying temporarily moves markers away from their asset coordinates.
+        // Compare stored asset positions to avoid reclustering unchanged, expanded markers.
+        const previousPosition = markers.get(existingMarker)!.position
+
+        markers.set(existingMarker, { feature, position })
+
+        if (!previousPosition.equals(position)) {
+          group.removeLayer(existingMarker)
+          existingMarker.setLatLng(position)
+          group.addLayer(existingMarker)
+        }
+
+        continue
+      }
+
+      const marker = new Marker(position, {
         keyboard: false,
       })
 
+      markers.set(marker, { feature, position })
       updateMarkerIcon(marker, feature)
-      marker.on('click', () => handleMarkerClick(feature, { lat, lng }))
-      marker.on('add', () => updateMarkerIcon(marker, feature))
+      marker.on('click', () => {
+        // Markers survive refreshes, so read the latest feature data and original
+        // coordinates instead of capturing the values from marker creation.
+        const asset = markers.get(marker)!
 
-      markers.set(marker, feature)
-
-      markerClusterGroup.addLayer(marker)
+        handleMarkerClick(asset.feature, { lat: asset.position.lat, lng: asset.position.lng })
+      })
+      marker.on('add', () => updateMarkerIcon(marker, markers.get(marker)!.feature))
+      group.addLayer(marker)
     }
 
-    clusterGroupRef.current = markerClusterGroup
-    markerLayerRef.current = markerClusterGroup
-    markerClusterGroup.addTo(map)
-
-    return () => {
-      markerClusterGroup.clearLayers()
-      markerClusterGroup.remove()
-      markers.clear()
-      clusterGroupRef.current = null
-      markerLayerRef.current = null
+    if (features.length === 0) {
+      group.remove()
+    } else {
+      group.addTo(map)
     }
   }, [map, markerLayerRef, features])
 
@@ -171,7 +220,7 @@ export const useAddMarkersToMap = ({
 
     if (!group) return
 
-    for (const [marker, feature] of markerFeatures.current) {
+    for (const [marker, { feature }] of markerFeatures.current) {
       updateMarkerIcon(marker, feature)
     }
 
