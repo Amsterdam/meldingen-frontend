@@ -38,6 +38,7 @@ export default async ({ params }: Props) => {
   return (
     <ChangeCategory
       classifications={classifications}
+      key={JSON.stringify([meldingId, melding.classification?.id, melding.classification?.name])}
       meldingClassification={melding.classification}
       meldingId={meldingId}
       publicId={melding.public_id}

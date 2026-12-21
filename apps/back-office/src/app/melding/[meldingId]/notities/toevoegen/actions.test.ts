@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { postAddNoteForm } from './actions'
@@ -27,10 +28,12 @@ describe('postAddNoteForm', () => {
       validationErrors: [{ key: 'addNote', message: 'errors.required' }],
     })
     expect(redirect).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns a validation error when addNote exceeds the maximum length', async () => {
     const formData = new FormData()
+
     formData.append('addNote', noteDoc('a'.repeat(MAX_NOTE_LENGTH + 1)))
 
     const result = await postAddNoteForm(defaultArgs, null, formData)
@@ -50,6 +53,7 @@ describe('postAddNoteForm', () => {
     )
 
     const formData = new FormData()
+
     formData.append('addNote', noteDoc('Some note text'))
 
     const result = await postAddNoteForm(defaultArgs, null, formData)
@@ -59,19 +63,23 @@ describe('postAddNoteForm', () => {
       formData,
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('redirects on success', async () => {
     const formData = new FormData()
+
     formData.append('addNote', noteDoc('Some note text'))
 
     await postAddNoteForm(defaultArgs, null, formData)
 
+    expect(refresh).toHaveBeenCalledOnce()
     expect(redirect).toHaveBeenCalledWith('/melding/123/notities')
   })
 
   it('treats whitespace-only content as empty, even though its character count is non-zero', async () => {
     const formData = new FormData()
+
     formData.append('addNote', noteDoc(' '))
 
     const result = await postAddNoteForm(defaultArgs, null, formData)

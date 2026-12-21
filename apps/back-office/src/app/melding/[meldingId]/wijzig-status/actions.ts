@@ -1,5 +1,6 @@
 'use server'
 
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { STATES, STATES_LIST } from '../constants'
@@ -71,6 +72,8 @@ export const postChangeStateForm = async (
       apiError: { message: error, type: 'state-change-failed' as const },
       meldingStateFromAction: state,
     }
+
+  refresh()
 
   return redirect(redirectPath)
 }

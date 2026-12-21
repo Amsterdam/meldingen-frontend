@@ -1,6 +1,7 @@
 'use server'
 
 import { getTranslations } from 'next-intl/server'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import type { FormState } from '~/types'
@@ -57,6 +58,8 @@ export const postReclassificationForm = async (
   })
 
   if (error) return { apiError: error, formData }
+
+  refresh()
 
   return redirect(redirectPath)
 }

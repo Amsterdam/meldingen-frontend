@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { postChangeUrgencyForm } from './actions'
@@ -6,6 +7,10 @@ import * as apiClientProxy from '~/app/_api-client/proxy'
 import { URGENCY_VALUES } from '~/constants'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
+
+vi.mock('next-auth', () => ({
+  getServerSession: vi.fn(async () => ({ accessToken: 'test-access-token' })),
+}))
 
 describe('postChangeUrgencyForm', () => {
   const defaultArgs = { currentUrgency: 0 as const, meldingId: 123 }
@@ -19,6 +24,7 @@ describe('postChangeUrgencyForm', () => {
     await postChangeUrgencyForm({ ...defaultArgs, currentUrgency: 0 }, null, formData)
 
     expect(spy).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
     expect(redirect).toHaveBeenCalledWith('/melding/123')
 
     spy.mockRestore()
@@ -35,6 +41,7 @@ describe('postChangeUrgencyForm', () => {
       urgencyFromAction: '999',
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns an API error message when API returns an error', async () => {
@@ -54,14 +61,21 @@ describe('postChangeUrgencyForm', () => {
       urgencyFromAction: '1',
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
-  it.each(URGENCY_VALUES)('redirects on success', async (urgency) => {
-    const formData = new FormData()
-    formData.append('urgency', String(urgency))
+  it.each(URGENCY_VALUES.filter((urgency) => urgency !== defaultArgs.currentUrgency))(
+    'refreshes before redirecting after saving urgency %s',
+    async (urgency) => {
+      const formData = new FormData()
 
-    await postChangeUrgencyForm(defaultArgs, null, formData)
+      formData.append('urgency', String(urgency))
 
-    expect(redirect).toHaveBeenCalledWith('/melding/123')
-  })
+      await postChangeUrgencyForm(defaultArgs, null, formData)
+
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(refresh).toHaveBeenCalledBefore(vi.mocked(redirect))
+      expect(redirect).toHaveBeenCalledWith('/melding/123')
+    },
+  )
 })

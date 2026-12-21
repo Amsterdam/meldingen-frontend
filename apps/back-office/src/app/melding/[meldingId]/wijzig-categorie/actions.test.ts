@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { postReclassificationForm } from './actions'
@@ -39,6 +40,7 @@ describe('postReclassificationForm', () => {
       validationErrors: [{ key: 'classificationQuery', message: 'classification-required' }],
     })
     expect(redirect).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns a validation error when the selected category equals the current category', async () => {
@@ -138,6 +140,7 @@ describe('postReclassificationForm', () => {
       formData,
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('redirects on success', async () => {
@@ -149,6 +152,7 @@ describe('postReclassificationForm', () => {
 
     await postReclassificationForm(defaultArgs, null, formData)
 
+    expect(refresh).toHaveBeenCalledOnce()
     expect(redirect).toHaveBeenCalledWith('/melding/123')
   })
 })

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { postReactNoteForm } from './actions'
@@ -29,6 +30,7 @@ describe('postReactNoteForm', () => {
       validationErrors: [{ key: 'reactNote', message: 'errors.required' }],
     })
     expect(redirect).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns a validation error when reactNote exceeds the maximum length', async () => {
@@ -63,6 +65,7 @@ describe('postReactNoteForm', () => {
       formData,
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123/notities')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('posts a new note with the parent note id and redirects on success', async () => {
@@ -83,6 +86,7 @@ describe('postReactNoteForm', () => {
     await postReactNoteForm(defaultArgs, null, formData)
 
     expect(requestBody).toEqual({ parent_note_id: 456, text: 'Some reply text' })
+    expect(refresh).toHaveBeenCalledOnce()
     expect(redirect).toHaveBeenCalledWith('/melding/123/notities')
   })
 })

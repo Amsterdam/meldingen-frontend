@@ -22,5 +22,12 @@ export default async ({ params }: Props) => {
 
   if (error) throw new Error('Failed to fetch melding data.', { cause: error })
 
-  return <ChangeUrgency currentUrgency={data.urgency} meldingId={meldingId} publicId={data.public_id} />
+  return (
+    <ChangeUrgency
+      currentUrgency={data.urgency}
+      key={JSON.stringify([meldingId, data.urgency])}
+      meldingId={meldingId}
+      publicId={data.public_id}
+    />
+  )
 }

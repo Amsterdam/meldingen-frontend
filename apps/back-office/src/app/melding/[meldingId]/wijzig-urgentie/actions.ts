@@ -1,5 +1,6 @@
 'use server'
 
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import type { MeldingOutput } from '~/app/_api-client/proxy'
@@ -50,6 +51,8 @@ export const postChangeUrgencyForm = async (
       urgencyFromAction: urgencyRaw,
     }
   }
+
+  refresh()
 
   return redirect(redirectPath)
 }

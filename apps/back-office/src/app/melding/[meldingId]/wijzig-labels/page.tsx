@@ -34,6 +34,7 @@ export default async ({ params }: Props) => {
   return (
     <ChangeLabels
       currentLabelIds={data.labels ? getLabelIds(data.labels) : undefined}
+      key={JSON.stringify([meldingId, getLabelIds(data.labels ?? [])])}
       labels={labels}
       meldingId={meldingId}
       publicId={data.public_id}

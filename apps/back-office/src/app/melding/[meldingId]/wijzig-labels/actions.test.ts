@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { postChangeLabelsForm } from './actions'
@@ -18,6 +19,7 @@ describe('postChangeLabelsForm', () => {
     await postChangeLabelsForm({ ...defaultArgs, currentLabelIds: [0] }, null, formData)
 
     expect(spy).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
     expect(redirect).toHaveBeenCalledWith('/melding/123')
 
     spy.mockRestore()
@@ -31,6 +33,7 @@ describe('postChangeLabelsForm', () => {
     await postChangeLabelsForm({ ...defaultArgs, currentLabelIds: undefined }, null, formData)
 
     expect(spy).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
     expect(redirect).toHaveBeenCalledWith('/melding/123')
 
     spy.mockRestore()
@@ -53,6 +56,7 @@ describe('postChangeLabelsForm', () => {
       labelIdsFromAction: [1],
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('redirects on success', async () => {
@@ -61,6 +65,7 @@ describe('postChangeLabelsForm', () => {
 
     await postChangeLabelsForm(defaultArgs, null, formData)
 
+    expect(refresh).toHaveBeenCalledOnce()
     expect(redirect).toHaveBeenCalledWith('/melding/123')
   })
 })

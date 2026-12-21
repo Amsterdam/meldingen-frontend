@@ -7,7 +7,8 @@ import { useActionState } from 'react'
 import type { StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
 
 import { MeldingForm } from './MeldingForm'
-import { classifications } from '~/mocks/data'
+import Page from './page'
+import { classifications, textAreaComponent } from '~/mocks/data'
 
 const getClassificationInput = () => screen.getByLabelText('label', { selector: 'input' })
 const getSourceSelect = () => screen.getByLabelText('label', { selector: 'select' })
@@ -122,6 +123,19 @@ describe('MeldingForm', () => {
     const input = screen.getByRole('textbox', { name: 'Some label' })
 
     expect(input).toHaveValue('Default value')
+  })
+
+  it('does not retain the previous report when navigating to a new report form', async () => {
+    const { container, rerender } = render(
+      await Page({ searchParams: Promise.resolve({ id: '123', token: 'test-token' }) }),
+    )
+
+    expect(container.querySelector('input[name="prefetchedMelding"]')).toBeInTheDocument()
+
+    rerender(await Page({ searchParams: Promise.resolve({}) }))
+
+    expect(screen.getByRole('textbox', { name: textAreaComponent.label })).toHaveValue('')
+    expect(container.querySelector('input[name="prefetchedMelding"]')).not.toBeInTheDocument()
   })
 
   it('falls back to an empty text area when there is no formData and no defaultValues', () => {

@@ -149,6 +149,13 @@ export default async ({ searchParams }: Props) => {
       existingMelding={existingMeldingData}
       existingNoteId={note?.id}
       existingToken={token}
+      key={JSON.stringify([
+        meldingId,
+        defaultValues,
+        existingMelding?.classification?.id,
+        existingMelding?.classification?.name,
+        note?.id,
+      ])}
       labels={labels}
       primaryTextArea={primaryTextArea}
       sources={sources}

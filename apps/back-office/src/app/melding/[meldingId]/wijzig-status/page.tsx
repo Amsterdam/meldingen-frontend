@@ -29,6 +29,7 @@ export default async ({ params }: Props) => {
 
   return (
     <ChangeState
+      key={JSON.stringify([meldingId, data.state])}
       meldingId={meldingId}
       meldingState={data.state}
       possibleStates={possibleStates.states}

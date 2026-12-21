@@ -1,6 +1,7 @@
 'use server'
 
 import { getTranslations } from 'next-intl/server'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { processNoteForm } from '../../_utils/processNoteForm'
@@ -35,6 +36,8 @@ export const postUpdateNoteForm = async ({ meldingId, noteId }: Args, _: unknown
   })
 
   if (error) return { apiError: error, formData }
+
+  refresh()
 
   return redirect(`/melding/${meldingId}/notities`)
 }

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { STATES_LIST } from '../constants'
@@ -18,6 +19,7 @@ describe('postChangeStateForm', () => {
 
     await postChangeStateForm({ ...defaultArgs, currentState: 'invalid' }, null, formData)
 
+    expect(refresh).not.toHaveBeenCalled()
     expect(redirect).toHaveBeenCalledWith('/melding/123')
   })
 
@@ -32,6 +34,7 @@ describe('postChangeStateForm', () => {
       meldingStateFromAction: 'invalid',
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns an API error message when API returns an error', async () => {
@@ -51,6 +54,7 @@ describe('postChangeStateForm', () => {
       meldingStateFromAction: 'processing',
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   STATES_LIST.forEach((state) => {
@@ -60,6 +64,7 @@ describe('postChangeStateForm', () => {
 
       await postChangeStateForm(defaultArgs, null, formData)
 
+      expect(refresh).toHaveBeenCalledOnce()
       expect(redirect).toHaveBeenCalledWith('/melding/123')
     })
   })

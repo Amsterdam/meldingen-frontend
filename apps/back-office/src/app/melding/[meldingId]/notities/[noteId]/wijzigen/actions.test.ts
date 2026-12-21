@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { postUpdateNoteForm } from './actions'
@@ -19,6 +20,7 @@ const noteDoc = (text: string) =>
 describe('postUpdateNoteForm', () => {
   it('returns a validation error when updateNote exceeds the maximum length', async () => {
     const formData = new FormData()
+
     formData.append('updateNote', noteDoc('a'.repeat(MAX_NOTE_LENGTH + 1)))
 
     const result = await postUpdateNoteForm(defaultArgs, null, formData)
@@ -28,6 +30,7 @@ describe('postUpdateNoteForm', () => {
       validationErrors: [{ key: 'updateNote', message: 'errors.maxLength' }],
     })
     expect(redirect).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns an API error when the API returns an error', async () => {
@@ -38,6 +41,7 @@ describe('postUpdateNoteForm', () => {
     )
 
     const formData = new FormData()
+
     formData.append('updateNote', noteDoc('Some note text'))
 
     const result = await postUpdateNoteForm(defaultArgs, null, formData)
@@ -47,14 +51,17 @@ describe('postUpdateNoteForm', () => {
       formData,
     })
     expect(redirect).not.toHaveBeenCalledWith('/melding/123')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('redirects on success', async () => {
     const formData = new FormData()
+
     formData.append('updateNote', noteDoc('Some note text'))
 
     await postUpdateNoteForm(defaultArgs, null, formData)
 
+    expect(refresh).toHaveBeenCalledOnce()
     expect(redirect).toHaveBeenCalledWith('/melding/123/notities')
   })
 
@@ -64,6 +71,7 @@ describe('postUpdateNoteForm', () => {
     server.use(
       http.patch(ENDPOINTS.PATCH_MELDING_BY_MELDING_ID_NOTE_BY_NOTE_ID, async ({ request }) => {
         requestBody = (await request.json()) as { text?: string }
+
         return HttpResponse.json({}, { status: 200 })
       }),
     )
@@ -79,6 +87,7 @@ describe('postUpdateNoteForm', () => {
     })
 
     const formData = new FormData()
+
     formData.append('updateNote', markedUpWhitespace)
 
     await postUpdateNoteForm(defaultArgs, null, formData)

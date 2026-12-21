@@ -1,5 +1,6 @@
 'use server'
 
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { patchMeldingByMeldingId } from '~/app/_api-client/proxy'
@@ -41,6 +42,8 @@ export const postChangeLabelsForm = async (
       labelIdsFromAction: labelIdsFromForm,
     }
   }
+
+  refresh()
 
   return redirect(redirectPath)
 }

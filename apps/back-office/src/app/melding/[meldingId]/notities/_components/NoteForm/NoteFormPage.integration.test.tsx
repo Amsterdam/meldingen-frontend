@@ -10,6 +10,7 @@ import { Component } from 'react'
 import type { NoteOutput } from '@meldingen/api-client'
 
 import { ReactNote } from '../../[noteId]/reageren/ReactNote'
+import UpdateNotePage from '../../[noteId]/wijzigen/page'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 
@@ -60,7 +61,7 @@ const renderReply = () =>
     { onCaughtError: vi.fn() },
   )
 
-describe('NoteFormPage reply submission', () => {
+describe('NoteFormPage submission and navigation', () => {
   // ProseMirror needs layout APIs that jsdom does not implement.
   beforeAll(() => {
     document.elementFromPoint = () => null
@@ -74,6 +75,33 @@ describe('NoteFormPage reply submission', () => {
     Reflect.deleteProperty(document, 'elementFromPoint')
     Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect')
     Reflect.deleteProperty(Range.prototype, 'getClientRects')
+  })
+
+  it('updates the editor and submitted text when the page receives newer saved note text', async () => {
+    const user = userEvent.setup()
+    let savedText = parentNote.text
+
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_NOTE_BY_NOTE_ID, () =>
+        HttpResponse.json({ ...parentNote, text: savedText }),
+      ),
+    )
+
+    const params = Promise.resolve({ meldingId: '123', noteId: '456' })
+    const { container, rerender } = render(await UpdateNotePage({ params }))
+
+    const editor = await screen.findByRole('textbox', { name: 'label' })
+
+    await user.type(editor, ' unsaved edit')
+
+    savedText = 'Updated saved note'
+
+    rerender(await UpdateNotePage({ params }))
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'label' })).toHaveTextContent(savedText))
+    expect(container.querySelector<HTMLInputElement>('input[name="updateNote"]')?.value).toContain(
+      `"text":"${savedText}"`,
+    )
   })
 
   it('submits the entered reply with the bound melding and parent note IDs before redirecting', async () => {

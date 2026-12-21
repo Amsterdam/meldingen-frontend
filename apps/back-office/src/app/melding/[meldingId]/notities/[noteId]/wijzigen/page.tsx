@@ -25,5 +25,5 @@ export default async ({ params }: Props) => {
 
   if (error) throw new Error('Failed to fetch note.', { cause: error })
 
-  return <UpdateNote meldingId={meldingId} note={data} />
+  return <UpdateNote key={JSON.stringify([meldingId, noteId, data.text])} meldingId={meldingId} note={data} />
 }

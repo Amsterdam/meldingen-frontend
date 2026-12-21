@@ -90,3 +90,20 @@ The authentication fixture uses a separate browser in an isolated Node worker wi
 to avoid recording login credentials.
 Test traces can still contain authenticated requests and data, so restrict access to pipeline artifacts.
 The deployment pipeline must run these tests after ACC is available; triggering tests from ACC alone does not select it.
+
+## Back Office saved-value navigation regression
+
+Run the repeated-save regression with:
+
+```sh
+pnpm --filter e2e exec playwright test back-office/navigation-cache.spec.ts --project=back-office-firefox --workers=1
+```
+
+Each case creates its own draft report through the normal report form and leaves it in the backend.
+Use a disposable local backend or a dedicated test environment, not production data.
+The cases check both application links and browser history, including reverting to the original urgency.
+A separate tab checks the saved report without refreshing the tab whose navigation cache is under test.
+
+Playwright runs separately from the GitHub CI lint/unit-test/build matrix.
+For production-mode verification, point the existing base-URL environment variables at running production builds;
+the variables disable the corresponding development servers without changing the authentication fixture.
