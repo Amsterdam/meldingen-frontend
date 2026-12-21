@@ -1,5 +1,6 @@
 'use server'
 
+import { refresh } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
@@ -183,6 +184,8 @@ export const postForm = async (
       SESSION_COOKIE_OPTIONS,
     )
   }
+
+  refresh()
 
   return redirect(nextPanelPath)
 }

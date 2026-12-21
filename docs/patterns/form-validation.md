@@ -12,3 +12,17 @@ We use the following pattern to tell the user what's gone wrong and how to fix i
 
 NL Design System's guidelines on this topic are largely based on gov.uk's guidelines.
 For more information, see [Recover from validation errors - gov.uk](https://design-system.service.gov.uk/patterns/validation/#how-to-tell-the-user-about-validation-errors).
+
+## Saved answers and navigation
+
+With Cache Components enabled, Next.js preserves form pages using React Activity.
+Updating an uncontrolled input's `defaultValue` does not replace its current value.
+After a successful submission resets the form, returning to it can therefore show an older answer even when the server sends the latest one.
+
+Melding Form pages key their client form component by the report ID and saved answers.
+Changed answers remount the form, resetting inputs, validation state, character counts, and conditional visibility together.
+When the saved answers are unchanged, the key stays stable so unsaved drafts survive navigation.
+
+Successful contact and additional-question actions call `refresh()` before redirecting so browser Back/Forward does not reuse an old server payload.
+The primary-question action already invalidates that navigation cache by updating session cookies.
+This does not invalidate cached form schemas; the keys are still needed to reset retained client state when fresh answers arrive.

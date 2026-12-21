@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest'
 
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
@@ -23,11 +24,13 @@ describe('postContactForm', () => {
 
   it('should redirect to /samenvatting page on success', async () => {
     const formData = new FormData()
+
     formData.set('email', 'user@example.com')
     formData.set('phone', '0612345678')
 
     await postContactForm(undefined, formData)
 
+    expect(refresh).toHaveBeenCalledOnce()
     expect(redirect).toHaveBeenCalledWith(`/samenvatting#${TOP_ANCHOR_ID}`)
   })
 
@@ -46,6 +49,7 @@ describe('postContactForm', () => {
     })
 
     const formData = new FormData()
+
     formData.set('email', 'user@example.com')
     formData.set('phone', '0612345678')
 
@@ -65,14 +69,17 @@ describe('postContactForm', () => {
     )
 
     const formData = new FormData()
+
     formData.set('email', 'invalid-email')
     formData.set('phone', '0612345678')
 
     const result = await postContactForm(undefined, formData)
+
     expect(result).toEqual({
       formData,
       validationErrors: [{ key: 'email-input', message: 'invalid-email' }],
     })
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns a specific validation error if email is too long', async () => {
@@ -94,10 +101,12 @@ describe('postContactForm', () => {
     )
 
     const formData = new FormData()
+
     formData.set('email', 'invalid-email')
     formData.set('phone', '0612345678')
 
     const result = await postContactForm(undefined, formData)
+
     expect(result).toEqual({
       formData,
       validationErrors: [{ key: 'email-input', message: 'email-too-long' }],
@@ -112,6 +121,7 @@ describe('postContactForm', () => {
     )
 
     const formData = new FormData()
+
     formData.set('email', 'email@example.com')
     formData.set('phone', 'invalid-phone')
 
@@ -132,6 +142,7 @@ describe('postContactForm', () => {
     )
 
     const formData = new FormData()
+
     formData.set('email', 'user@example.com')
     formData.set('phone', '0612345678')
 

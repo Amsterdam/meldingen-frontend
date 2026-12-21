@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest'
 
 import { http, HttpResponse } from 'msw'
+import { refresh } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
@@ -38,6 +39,17 @@ describe('postForm', () => {
     mockIdAndTokenCookies()
   })
 
+  it('refreshes saved answers before navigating to the next panel', async () => {
+    const formData = new FormData()
+
+    formData.set('key1', 'Updated answer')
+
+    await postForm({ ...defaultArgs, currentPanelIndex: 0 }, null, formData)
+
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(redirect).toHaveBeenCalledWith(`/aanvullende-vragen/1/panel-2#${TOP_ANCHOR_ID}`)
+  })
+
   it('redirects to /cookie-storing when id or token is missing', async () => {
     // Override cookies mock for this specific test
     ;(cookies as Mock).mockReturnValue({
@@ -45,6 +57,7 @@ describe('postForm', () => {
     })
 
     const formData = new FormData()
+
     await postForm(defaultArgs, null, formData)
 
     expect(redirect).toHaveBeenCalledWith(`/cookie-storing#${TOP_ANCHOR_ID}`)
@@ -52,6 +65,7 @@ describe('postForm', () => {
 
   it('returns a validation error when a Time component has a time value and its corresponding "unknown" checkbox is checked', async () => {
     const formData = new FormData()
+
     formData.append('time___timeQuestion', '12:00')
     formData.append('time___timeQuestion-unknown', 'on')
 
@@ -97,6 +111,7 @@ describe('postForm', () => {
 
   it('returns a validation error for a required question submitted with an empty value', async () => {
     const formData = new FormData()
+
     formData.append('key1', '')
 
     const result = await postForm(
@@ -150,6 +165,7 @@ describe('postForm', () => {
 
   it('skips results without a value when checking for validation errors', async () => {
     const formData = new FormData()
+
     formData.append('non-existent-key', 'some-value') // Not in questionMetadata, so result will be undefined
 
     await postForm(defaultArgs, null, formData)
@@ -168,6 +184,7 @@ describe('postForm', () => {
     )
 
     const formData = new FormData()
+
     formData.append('key1', 'value1')
 
     const result = await postForm(defaultArgs, null, formData)
@@ -176,6 +193,7 @@ describe('postForm', () => {
       formData,
       validationErrors: [{ key: 'key1', message: 'Validation error' }],
     })
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('returns an error message if an error occurs when posting a single answer', async () => {
@@ -186,6 +204,7 @@ describe('postForm', () => {
     )
 
     const formData = new FormData()
+
     formData.append('key1', 'value1')
 
     const result = await postForm(defaultArgs, null, formData)
@@ -201,6 +220,7 @@ describe('postForm', () => {
     )
 
     const formData = new FormData()
+
     formData.append('key1', 'value1')
     formData.append('key2', 'value2')
 
@@ -225,9 +245,11 @@ describe('postForm', () => {
 
   it('sets lastPanelPath in cookies when on last page', async () => {
     const formData = new FormData()
+
     await postForm(defaultArgs, null, formData)
 
     const cookieInstance = await cookies()
+
     expect(cookieInstance.set).toHaveBeenCalledWith(
       COOKIES.LAST_PANEL_PATH,
       `/aanvullende-vragen/1/panel-2#${TOP_ANCHOR_ID}`,

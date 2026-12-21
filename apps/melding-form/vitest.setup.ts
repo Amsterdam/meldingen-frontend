@@ -9,6 +9,7 @@ import { server } from './src/mocks/node'
 
 vi.mock('next/cache', () => ({
   cacheLife: vi.fn(),
+  refresh: vi.fn(),
 }))
 
 // In our unit tests, we use the translation key instead of the real translation.

@@ -47,5 +47,12 @@ export default async () => {
 
   const action = postPrimaryForm.bind(null, { existingId: meldingId, existingToken: token, requiredErrorMessage })
 
-  return <Home action={action} formComponents={formComponents} />
+  // Activity preserves uncontrolled inputs; reset the form when its saved answers change.
+  return (
+    <Home
+      action={action}
+      formComponents={formComponents}
+      key={JSON.stringify([meldingId, existingMelding?.data?.text])}
+    />
+  )
 }

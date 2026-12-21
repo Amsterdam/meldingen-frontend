@@ -1,6 +1,7 @@
 'use server'
 
 import { getTranslations } from 'next-intl/server'
+import { refresh } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
@@ -60,6 +61,8 @@ export const postContactForm = async (_: unknown, formData: FormData) => {
   })
 
   if (stateChangeError) return { apiError: stateChangeError, formData }
+
+  refresh()
 
   return redirect(`/samenvatting#${TOP_ANCHOR_ID}`)
 }
