@@ -1,7 +1,7 @@
 #################################################
 ##                   BASE                       #
 #################################################
-FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS base
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -30,7 +30,7 @@ RUN pnpm build:bo
 ################################################
 #                   ADMIN                      #
 ################################################
-FROM nginx:1.30.8-alpine-otel@sha256:76d35f4a6365f01ff6234bdd16652c2eeb054aff03b0b7135a825bd086c85b93 AS admin_meldingen
+FROM nginx:1.30.9-alpine-otel@sha256:9f3fd297efb9e047fc24fbef40628e1e525e9e6a22fffcb769111e3f3032c99e AS admin_meldingen
 
 ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 ENV OTEL_SERVICE_NAME=meldingen-frontend-admin

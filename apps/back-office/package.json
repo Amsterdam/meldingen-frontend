@@ -39,8 +39,8 @@
     "@tiptap/react": "3.35.2",
     "@tiptap/static-renderer": "3.35.2",
     "@vercel/otel": "2.3.0",
-    "next": "16.5.1",
+    "next": "16.5.2",
     "next-auth": "4.24.15",
-    "next-intl": "4.17.1"
+    "next-intl": "4.17.3"
   }
 }
