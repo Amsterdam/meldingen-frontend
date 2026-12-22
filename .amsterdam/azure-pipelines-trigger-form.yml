@@ -73,7 +73,7 @@ resources:
 extends:
   template: /pipelines/apps/build/templates/build-n-test.yaml@SiaInfra
   parameters:
-    environment: ont # Tests and builds in the AzureDevops ont environment.
+    environment: acc
     apps:
       - frontend-form
     pipelineRepository: SiaInfra

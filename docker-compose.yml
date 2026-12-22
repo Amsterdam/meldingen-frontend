@@ -1,9 +1,8 @@
 services:
   admin:
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-frontend-admin}:${VERSION:-latest}
-    environment:
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-localhost:4317}
-      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-meldingen-frontend-admin}
+    env_file:
+      - ./apps/admin/.env
     build:
       context: .
       target: admin_meldingen
@@ -13,28 +12,29 @@ services:
       - meldingen_network
   melding-form:
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-frontend}:${VERSION:-latest}
+    env_file:
+      - ./apps/melding-form/.env
+    environment:
+      NEXT_INTERNAL_BACKEND_BASE_URL: http://meldingen:8000
     build:
       context: .
       target: melding_form_meldingen
-      args:
-        NEXT_INTERNAL_BACKEND_BASE_URL: http://meldingen:8000
     ports:
       - '3000:3000'
     networks:
       - meldingen_network
   back-office:
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-frontend-back-office}:${VERSION:-latest}
+    env_file:
+      - ./apps/back-office/.env
     environment:
-      KEYCLOAK_ISSUER_URL: http://localhost:8002/realms/meldingen
-      KEYCLOAK_AUTH_URL: http://localhost:8002/realms/meldingen/protocol/openid-connect/auth
+      NEXT_INTERNAL_BACKEND_BASE_URL: http://meldingen:8000
       KEYCLOAK_JWKS_URL: http://keycloak:8002/realms/meldingen/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8002/realms/meldingen/protocol/openid-connect/token
       KEYCLOAK_USERINFO_URL: http://keycloak:8002/realms/meldingen/protocol/openid-connect/userinfo
     build:
       context: .
       target: back_office_meldingen
-      args:
-        NEXT_INTERNAL_BACKEND_BASE_URL: http://meldingen:8000
     ports:
       - '3002:3002'
     networks:

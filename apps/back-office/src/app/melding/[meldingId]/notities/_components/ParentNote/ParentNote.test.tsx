@@ -34,8 +34,33 @@ describe('ParentNote', () => {
     render(<ParentNote parentNote={parentNote} />)
 
     expect(screen.getByText('parent@example.com')).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.getByText('23-03-2026 11:12')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByText('23-03-2026 11:12').parentElement).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByText('intro')).toHaveClass('ams-visually-hidden')
+  })
+
+  it('shows an edited indicator when the parent was edited before the reply', () => {
+    render(<ParentNote parentNote={{ ...parentNote, updatedAt: '2026-03-23T11:12:00Z' }} />)
+
+    expect(screen.getByText('edited')).toHaveClass(styles.editedVisualText)
+    expect(screen.getByText('edited').closest('[aria-hidden="true"]')).toBeInTheDocument()
+    expect(screen.getByText('introvisually-hidden-texts.edited')).toHaveClass('ams-visually-hidden')
+  })
+
+  it.each([undefined, '2026-03-23T10:12:00Z', '2026-03-23T09:12:00Z'])(
+    'does not show an edited indicator when the snapshot timestamp is %s',
+    (updatedAt) => {
+      render(<ParentNote parentNote={{ ...parentNote, updatedAt }} />)
+
+      expect(screen.queryByText('edited')).not.toBeInTheDocument()
+      expect(screen.getByText('intro')).toHaveClass('ams-visually-hidden')
+    },
+  )
+
+  it('does not infer edits when the parent creation date is unknown', () => {
+    render(<ParentNote parentNote={{ text: parentNote.text, updatedAt: '2026-03-23T11:12:00Z' }} />)
+
+    expect(screen.queryByText('edited')).not.toBeInTheDocument()
+    expect(screen.getByText('intro-without-author')).toHaveClass('ams-visually-hidden')
   })
 
   it('only renders the snapshot when the author of the parent note is unknown', () => {
