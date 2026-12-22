@@ -4,6 +4,7 @@ import { Paragraph } from '@amsterdam/design-system-react'
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
+import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 
 import type { StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
@@ -62,6 +63,7 @@ const isErroredFileUpload = (upload: FileUploadState): upload is ErroredFileUplo
 export const Attachments = ({ files, formData, meldingId, token }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null)
   const fileUploadId = useId()
+  const router = useRouter()
 
   const t = useTranslations('attachments')
   const tShared = useTranslations('shared')
@@ -79,6 +81,14 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
     maxUploadAttempts: MAX_UPLOAD_ATTEMPTS,
     uploadUrl: `${clientEnv.NEXT_PUBLIC_BACKEND_BASE_URL}/melding/${meldingId}/attachment/melder?token=${encodeURIComponent(token)}`,
   })
+
+  const savedFileCount = fileUploads.filter(({ status }) => status === 'success').length
+
+  // Files are uploaded and deleted without a Server Action, so Next.js keeps its old copy of this page.
+  // Without a refresh, browser Back would show the old list of files.
+  useEffect(() => {
+    if (savedFileCount !== files.length) router.refresh()
+  }, [files.length, router, savedFileCount])
 
   const handleOnDelete = (id: string, name: string, xhr?: XMLHttpRequest, serverId?: number) => {
     // Move focus to a surviving control before deletion removes the active button.

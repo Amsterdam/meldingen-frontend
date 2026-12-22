@@ -3,6 +3,7 @@ import type { Mock } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
+import { useRouter } from 'next/navigation'
 import { useActionState } from 'react'
 
 import type { Props } from './Attachments'
@@ -28,6 +29,10 @@ vi.mock('react', async (importOriginal) => {
   }
 })
 
+vi.mock('next/navigation', () => ({ useRouter: vi.fn() }))
+
+const refresh = vi.fn()
+
 window.crypto.randomUUID = vi.fn(() => 'test-id') as unknown as typeof window.crypto.randomUUID
 
 global.URL.createObjectURL = vi.fn()
@@ -47,6 +52,11 @@ const changeFileInputWithoutRestoringFocus = (fileInput: HTMLElement, files: Fil
 }
 
 describe('Attachments', () => {
+  beforeEach(() => {
+    refresh.mockClear()
+    ;(useRouter as Mock).mockReturnValue({ refresh })
+  })
+
   it('renders the component with the correct document title', () => {
     render(<Attachments {...defaultProps} />)
 
@@ -89,6 +99,30 @@ describe('Attachments', () => {
 
     expect(fileName1).toBeInTheDocument()
     expect(fileName2).toBeInTheDocument()
+  })
+
+  it('refreshes the server data after a file is uploaded', async () => {
+    const user = userEvent.setup()
+
+    render(<Attachments {...defaultProps} />)
+
+    expect(refresh).not.toHaveBeenCalled()
+
+    await user.upload(screen.getByLabelText('File input'), [mockFile])
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+  })
+
+  it('refreshes the server data after an existing file is deleted', async () => {
+    const user = userEvent.setup()
+
+    render(<Attachments {...defaultProps} files={[existingFile]} />)
+
+    expect(refresh).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: `file-upload.action-button-delete ${existingFile.fileName}` }))
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
   })
 
   it('renders an API error Alert, focuses it and updates the document title when there is an API error', () => {
