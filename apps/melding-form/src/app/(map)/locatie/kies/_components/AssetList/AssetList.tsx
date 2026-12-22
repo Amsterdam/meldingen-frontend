@@ -74,6 +74,7 @@ export const AssetList = ({
       // when the last selected asset (#1 on the list) is deselected
       // @ts-expect-error an asset always has coordinates
       const [y, x] = selectedAssets[1].geometry.coordinates
+
       setCoordinates({ lat: x, lng: y })
     }
 
@@ -83,11 +84,13 @@ export const AssetList = ({
   const handleSelectAsset = (asset: Feature) => {
     if (selectedAssets.length >= assetConfig.maxCount) {
       setNotificationType('too-many-assets')
+
       return
     }
 
     // @ts-expect-error an asset always has coordinates
     const [y, x] = asset.geometry.coordinates
+
     setCoordinates({ lat: x, lng: y })
 
     setSelectedAssets((prevSelectedAssets) => [asset, ...prevSelectedAssets])

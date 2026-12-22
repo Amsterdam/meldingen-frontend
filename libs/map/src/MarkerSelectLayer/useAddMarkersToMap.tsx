@@ -167,6 +167,8 @@ export const useAddMarkersToMap = ({
       }
     }
 
+    const newMarkers: Marker[] = []
+
     for (const feature of nextFeatures.values()) {
       if (!feature.geometry || feature.geometry.type !== 'Point') continue
 
@@ -205,7 +207,12 @@ export const useAddMarkersToMap = ({
         handleMarkerClick(asset.feature, { lat: asset.position.lat, lng: asset.position.lng })
       })
       marker.on('add', () => updateMarkerIcon(marker, markers.get(marker)!.feature))
-      group.addLayer(marker)
+      newMarkers.push(marker)
+    }
+
+    // Add in bulk, as each separate addLayer call refreshes the cluster icons.
+    if (newMarkers.length > 0) {
+      group.addLayers(newMarkers)
     }
 
     if (features.length === 0) {
