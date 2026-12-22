@@ -1,17 +1,19 @@
-import { cacheLife } from 'next/cache'
+import { unstable_cache } from 'next/cache'
 
 import { getStaticFormByStaticFormId } from '@meldingen/api-client'
 
-export const getCachedStaticFormById = async (id: number) => {
-  'use cache'
+const ONE_HOUR_IN_SECONDS = 3600
 
-  cacheLife('hours')
+export const getCachedStaticFormById = unstable_cache(
+  async (id: number) => {
+    const { data, error } = await getStaticFormByStaticFormId({
+      path: { static_form_id: id },
+    })
 
-  const { data, error } = await getStaticFormByStaticFormId({
-    path: { static_form_id: id },
-  })
+    if (error) throw new Error('Failed to fetch static form data.', { cause: error })
 
-  if (error) throw new Error('Failed to fetch static form data.', { cause: error })
-
-  return data
-}
+    return data
+  },
+  ['static-form-by-id'],
+  { revalidate: ONE_HOUR_IN_SECONDS },
+)

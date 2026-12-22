@@ -8,10 +8,8 @@ validateClientEnv()
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  cacheComponents: true,
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   output: 'standalone',
-  partialPrefetching: true,
 }
 
 const withNextIntl = createNextIntlPlugin()
