@@ -99,6 +99,7 @@ describe('Page', () => {
             id: 2,
             parent_note_id: 1,
             parent_note_text_snapshot: 'Container is **nu** leeg.',
+            parent_updated_at_snapshot: '2026-03-23T11:12:00Z',
             text: 'Reply.',
             user: { email: 'reply@example.com', id: 1 },
           },
@@ -108,6 +109,7 @@ describe('Page', () => {
             parent_note_id: null,
             parent_note_text_snapshot: null,
             text: 'Parent.',
+            updated_at: '2026-03-25T10:12:00Z',
             user: { email: 'parent@example.com', id: 2 },
           },
         ]),
@@ -124,6 +126,7 @@ describe('Page', () => {
       createdAt: '2026-03-23T10:12:00Z',
       email: 'parent@example.com',
       text: 'Container is nu leeg.',
+      updatedAt: '2026-03-25T10:12:00Z',
     })
     expect(notes[1].parentNote).toBeUndefined()
   })

@@ -1,11 +1,11 @@
 import * as z from 'zod'
 
 export const serverSchema = z.object({
+  MELDING_FORM_BASE_URL: z.string().min(1),
   NEXT_INTERNAL_BACKEND_BASE_URL: z.string(),
 })
 
 export const clientSchema = z.object({
-  NEXT_PUBLIC_BACK_OFFICE_BASE_URL: z.string(),
-  NEXT_PUBLIC_BACKEND_BASE_URL: z.string(),
-  NEXT_PUBLIC_MELDING_FORM_BASE_URL: z.string(),
+  NEXT_PUBLIC_BACK_OFFICE_BASE_URL: z.string().min(1),
+  NEXT_PUBLIC_BACKEND_BASE_URL: z.string().min(1),
 })
