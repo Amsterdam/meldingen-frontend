@@ -160,9 +160,14 @@ export const useAddMarkersToMap = ({
     const nextFeatures = new Map(features.map((feature) => [feature.id, feature]))
     const markersById = new Map([...markers].map(([marker, { feature }]) => [feature.id, marker]))
 
-    for (const [marker, { feature }] of markers) {
-      if (nextFeatures.get(feature.id)?.geometry?.type !== 'Point') {
-        group.removeLayer(marker)
+    const removedMarkers = [...markers]
+      .filter(([, { feature }]) => nextFeatures.get(feature.id)?.geometry?.type !== 'Point')
+      .map(([marker]) => marker)
+
+    if (removedMarkers.length > 0) {
+      group.removeLayers(removedMarkers)
+
+      for (const marker of removedMarkers) {
         markers.delete(marker)
       }
     }
