@@ -49,5 +49,5 @@ export default async () => {
     return component
   })
 
-  return <Contact formComponents={formComponents} key={JSON.stringify([meldingId, email, phone])} />
+  return <Contact formComponents={formComponents} />
 }

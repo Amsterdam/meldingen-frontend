@@ -201,7 +201,6 @@ export default async ({ params }: Props) => {
     <AdditionalQuestions
       action={postFormWithExtraArgs}
       formComponents={formComponentsWithCorrectRenderTypes}
-      key={JSON.stringify([meldingId, previousAnswersByKey])}
       panelTitle={panelTitle}
       previousAnswersByKey={previousAnswersByKey}
       previousPanelPath={previousPanelPath}

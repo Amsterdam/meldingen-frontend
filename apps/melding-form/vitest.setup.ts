@@ -8,8 +8,8 @@ import { client } from '@meldingen/api-client'
 import { server } from './src/mocks/node'
 
 vi.mock('next/cache', () => ({
-  cacheLife: vi.fn(),
   refresh: vi.fn(),
+  unstable_cache: (callback: unknown) => callback,
 }))
 
 // In our unit tests, we use the translation key instead of the real translation.

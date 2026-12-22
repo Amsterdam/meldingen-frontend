@@ -46,17 +46,16 @@ startup; they are also needed by builds that evaluate server code.
 This table tracks implemented server-side caches. Policies apply to calls through
 the linked helpers, not automatically to every request to an endpoint.
 
-Both caches use Next.js's built-in `cacheLife('hours')` profile, with a client
-stale time of **5 minutes**. After that time, the client checks with the server
-when the content is needed again.
+Both caches use Next.js's `unstable_cache` with a revalidation time of one hour.
+We do not use `use cache`, because it requires `cacheComponents`.
+That option also keeps previous pages mounted, which makes forms show outdated answers.
 
-| Endpoint                            | Cached data                              | Revalidate after | Expire after | Invalidation    | Implementation                                                                     |
-| ----------------------------------- | ---------------------------------------- | ---------------- | ------------ | --------------- | ---------------------------------------------------------------------------------- |
-| `GET /static-form/`                 | List of static forms                     | 1 hour           | 1 day        | Time-based only | [getCachedStaticForms](<./src/app/(general)/_utils/getCachedStaticForms.ts>)       |
-| `GET /static-form/{static_form_id}` | Static form configuration, cached per ID | 1 hour           | 1 day        | Time-based only | [getCachedStaticFormById](<./src/app/(general)/_utils/getCachedStaticFormById.ts>) |
+| Endpoint                            | Cached data                              | Revalidate after | Invalidation    | Implementation                                                                     |
+| ----------------------------------- | ---------------------------------------- | ---------------- | --------------- | ---------------------------------------------------------------------------------- |
+| `GET /static-form/`                 | List of static forms                     | 1 hour           | Time-based only | [getCachedStaticForms](<./src/app/(general)/_utils/getCachedStaticForms.ts>)       |
+| `GET /static-form/{static_form_id}` | Static form configuration, cached per ID | 1 hour           | Time-based only | [getCachedStaticFormById](<./src/app/(general)/_utils/getCachedStaticFormById.ts>) |
 
 - **Revalidate after**: the next server request after this interval can receive
   cached data while a refresh runs in the background. This is not a scheduled refresh.
-- **Expire after**: once the cached result reaches this age, the next server
-  request must wait for fresh data.
+  There is no maximum age: if a refresh fails, the older data stays in use.
 - Report-specific responses, cookies, and tokens are not stored in these shared caches.
