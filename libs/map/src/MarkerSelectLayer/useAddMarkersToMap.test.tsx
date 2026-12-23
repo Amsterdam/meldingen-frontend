@@ -2,7 +2,7 @@ import type { Layer, Map } from 'leaflet'
 import type { MarkerCluster } from 'leaflet.markercluster'
 import type { RefObject } from 'react'
 
-import { act, fireEvent, renderHook } from '@testing-library/react'
+import { act, cleanup, fireEvent, renderHook } from '@testing-library/react'
 import L from 'leaflet'
 import { MarkerClusterGroup as LeafletMarkerClusterGroup } from 'leaflet.markercluster'
 
@@ -86,55 +86,76 @@ describe('useAddMarkersToMap', () => {
     expect(mockMarkerLayerRef.current).toBeInstanceOf(LeafletMarkerClusterGroup)
   })
 
-  it('preserves the open cluster across refreshes and selection changes, closing it when another opens', () => {
-    vi.useFakeTimers()
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: false })),
-    )
-    vi.stubGlobal('SVGGeometryElement', class extends SVGElement {})
-    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: vi.fn() })
-    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] })
+  describe('with a rendered Leaflet map', () => {
+    let leafletMap: Map | undefined
 
-    const mapContainer = document.createElement('div')
+    const createMap = (zoom: number) => {
+      const mapContainer = document.createElement('div')
 
-    Object.defineProperties(mapContainer, {
-      clientHeight: { value: 600 },
-      clientWidth: { value: 800 },
+      Object.defineProperties(mapContainer, {
+        clientHeight: { value: 600 },
+        clientWidth: { value: 800 },
+      })
+
+      leafletMap = L.map(mapContainer, {
+        center: [52.3, 4.9],
+        maxZoom: 16,
+        renderer: new L.SVG(),
+        zoom,
+      })
+
+      return leafletMap
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({ matches: false })),
+      )
+      vi.stubGlobal('SVGGeometryElement', class extends SVGElement {})
+      Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: vi.fn() })
+      Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] })
     })
 
-    const map = L.map(mapContainer, {
-      center: [52.3, 4.9],
-      maxZoom: 16,
-      renderer: new L.SVG(),
-      zoom: 16,
+    afterEach(() => {
+      // Unmount the hook before removing the map, so its cleanup can still remove layers from the map
+      cleanup()
+      leafletMap?.remove()
+      leafletMap = undefined
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(Element.prototype, 'animate')
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
     })
-    const features: Feature[] = containerAssets.map((feature) => ({
-      ...feature,
-      geometry: { coordinates: [4.9, 52.3], type: 'Point' },
-    }))
-    const otherClusterFeatures: Feature[] = containerAssets.map((feature) => ({
-      ...feature,
-      geometry: { coordinates: [4.903, 52.3], type: 'Point' },
-      id: `${feature.id}.other`,
-    }))
-    const allFeatures = [...features, ...otherClusterFeatures]
-    const markerLayerRef: RefObject<Layer | null> = { current: null }
-    const onSelectedMarkersChange = vi.fn<(selection: Feature[]) => void>()
-    const { rerender, unmount } = renderHook(
-      ({ features: currentFeatures, selectedMarkers }: { features: Feature[]; selectedMarkers: Feature[] }) =>
-        useAddMarkersToMap({
-          ...defaultProps,
-          features: currentFeatures,
-          map,
-          markerLayerRef,
-          onSelectedMarkersChange: (selection) => onSelectedMarkersChange(selection),
-          selectedMarkers,
-        }),
-      { initialProps: { features: allFeatures, selectedMarkers: [] as Feature[] } },
-    )
 
-    try {
+    it('preserves the open cluster across refreshes and selection changes, closing it when another opens', () => {
+      const map = createMap(16)
+      const features: Feature[] = containerAssets.map((feature) => ({
+        ...feature,
+        geometry: { coordinates: [4.9, 52.3], type: 'Point' },
+      }))
+      const otherClusterFeatures: Feature[] = containerAssets.map((feature) => ({
+        ...feature,
+        geometry: { coordinates: [4.903, 52.3], type: 'Point' },
+        id: `${feature.id}.other`,
+      }))
+      const allFeatures = [...features, ...otherClusterFeatures]
+      const markerLayerRef: RefObject<Layer | null> = { current: null }
+      const onSelectedMarkersChange = vi.fn<(selection: Feature[]) => void>()
+      const { rerender } = renderHook(
+        ({ features: currentFeatures, selectedMarkers }: { features: Feature[]; selectedMarkers: Feature[] }) =>
+          useAddMarkersToMap({
+            ...defaultProps,
+            features: currentFeatures,
+            map,
+            markerLayerRef,
+            onSelectedMarkersChange: (selection) => onSelectedMarkersChange(selection),
+            selectedMarkers,
+          }),
+        { initialProps: { features: allFeatures, selectedMarkers: [] as Feature[] } },
+      )
+
       const group = markerLayerRef.current as Layer & LeafletMarkerClusterGroup
       const allMarkers = group.getLayers() as unknown as L.Marker[]
       const markers = allMarkers.filter((marker) => marker.getLatLng().lng === 4.9)
@@ -204,48 +225,18 @@ describe('useAddMarkersToMap', () => {
       expect(markers.every((marker) => !map.hasLayer(marker))).toBe(true)
       expect(otherMarkers.every((marker) => !map.hasLayer(marker))).toBe(true)
       expect(map.getZoom()).toBe(16)
-    } finally {
-      unmount()
-      map.remove()
-      vi.useRealTimers()
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(Element.prototype, 'animate')
-      Reflect.deleteProperty(Element.prototype, 'getAnimations')
-    }
-  })
-
-  it('keeps default zoom and ordinary markers visible while allowing only one spiderfied cluster', () => {
-    vi.useFakeTimers()
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: false })),
-    )
-    vi.stubGlobal('SVGGeometryElement', class extends SVGElement {})
-    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: vi.fn() })
-    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] })
-
-    const mapContainer = document.createElement('div')
-
-    Object.defineProperties(mapContainer, {
-      clientHeight: { value: 600 },
-      clientWidth: { value: 800 },
     })
 
-    const map = L.map(mapContainer, {
-      center: [52.3, 4.9],
-      maxZoom: 16,
-      renderer: new L.SVG(),
-      zoom: 11,
-    })
-    const features: Feature[] = containerAssets.map((feature, index) => ({
-      ...feature,
-      geometry: { coordinates: [4.9 + index * 0.002, 52.3], type: 'Point' },
-    }))
-    const markerLayerRef: RefObject<Layer | null> = { current: null }
-    const props = { ...defaultProps, features, map, markerLayerRef }
-    const { rerender, unmount } = renderHook((hookProps) => useAddMarkersToMap(hookProps), { initialProps: props })
+    it('keeps default zoom and ordinary markers visible while allowing only one spiderfied cluster', () => {
+      const map = createMap(11)
+      const features: Feature[] = containerAssets.map((feature, index) => ({
+        ...feature,
+        geometry: { coordinates: [4.9 + index * 0.002, 52.3], type: 'Point' },
+      }))
+      const markerLayerRef: RefObject<Layer | null> = { current: null }
+      const props = { ...defaultProps, features, map, markerLayerRef }
+      const { rerender } = renderHook((hookProps) => useAddMarkersToMap(hookProps), { initialProps: props })
 
-    try {
       const group = markerLayerRef.current as unknown as LeafletMarkerClusterGroup
       const markers = group.getLayers() as unknown as L.Marker[]
       const cluster = group.getVisibleParent(markers[0]) as unknown as MarkerCluster
@@ -285,14 +276,7 @@ describe('useAddMarkersToMap', () => {
       expect(secondClusterMarkers.every((marker) => !map.hasLayer(marker))).toBe(true)
       expect(thirdClusterMarkers.every((marker) => map.hasLayer(marker))).toBe(true)
       expect(markers.every((marker) => map.hasLayer(marker))).toBe(true)
-    } finally {
-      unmount()
-      map.remove()
-      vi.useRealTimers()
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(Element.prototype, 'animate')
-      Reflect.deleteProperty(Element.prototype, 'getAnimations')
-    }
+    })
   })
 
   it('reconciles added, moved, updated and removed assets without replacing unchanged markers', () => {
