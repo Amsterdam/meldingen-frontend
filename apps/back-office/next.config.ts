@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   agentRules: false,
   basePath: clientEnv.NEXT_PUBLIC_BASE_PATH,
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  experimental: {
+    instantInsights: {
+      validationLevel: 'manual-warning',
+    },
+  },
   output: 'standalone',
 }
 
