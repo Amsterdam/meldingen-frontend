@@ -208,8 +208,8 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
             </div>
           </div>
 
-          <div className={styles.loadingContainer}>
-            <Alert className={styles.noJavaScriptAlert} heading={t('no-js-alert-title')} headingLevel={2}>
+          <div className={styles.noJavaScript}>
+            <Alert heading={t('no-js-alert-title')} headingLevel={2}>
               <Paragraph>{t('no-js-alert-description')}</Paragraph>
             </Alert>
           </div>
