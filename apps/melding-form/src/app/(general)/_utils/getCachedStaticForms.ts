@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache'
 
 import { getStaticForm } from '@meldingen/api-client'
 
-const ONE_HOUR_IN_SECONDS = 3600
+import { ONE_HOUR_IN_SECONDS } from '~/constants'
 
 export const getCachedStaticForms = unstable_cache(
   async () => {
