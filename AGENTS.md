@@ -594,6 +594,7 @@ it('returns validation error for invalid email', async () => {
 - [docs/getting-started.md](docs/getting-started.md): contributor setup, monorepo layout, and workspace usage
 - [docs/code-conventions/directory-structure.md](docs/code-conventions/directory-structure.md): File conventions
 - [docs/patterns/error-handling.md](docs/patterns/error-handling.md): Error patterns
+- [docs/patterns/error-reporting.md](docs/patterns/error-reporting.md): Error reporting with OpenTelemetry (Back Office server and browser)
 - [docs/patterns/additional-questions-form-wizard.md](docs/patterns/additional-questions-form-wizard.md): Multi-step wizard for additional questions (panels, answers, conditional navigation)
 
 ---

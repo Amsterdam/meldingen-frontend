@@ -4,7 +4,7 @@ import { ActionGroup, Button, Checkbox, FieldSet, Heading } from '@amsterdam/des
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect } from 'react'
+import { useActionState } from 'react'
 
 import type { LabelOutput, MeldingOutput } from '@meldingen/api-client'
 
@@ -40,14 +40,6 @@ export const ChangeLabels = ({ currentLabelIds, labels, meldingId, publicId }: P
     apiErrorMessage: apiError ? t('errors.labels-change-failed-heading') : undefined,
     hasApiError: Boolean(apiError),
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   return (
     <PageWrapper backLink={{ href: `/melding/${meldingId}`, label: t('back-link') }}>

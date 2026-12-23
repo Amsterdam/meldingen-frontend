@@ -11,6 +11,8 @@ import { MarkdownToHtml } from '@meldingen/markdown-to-html'
 
 import type { MeldingData } from '../../types'
 
+import { reportClientError } from '~/app/_utils/errorReporting/reportClientError'
+
 type Props = {
   config: StaticFormTextAreaComponentOutput
   defaultValue: string
@@ -44,7 +46,7 @@ export const PrimaryField = ({
 
     startPrefetchingTransition(async () => {
       try {
-        const { data, error } =
+        const { data, error, response } =
           existingId && existingToken
             ? await patchMeldingByMeldingIdMelder({
                 body: { text },
@@ -53,7 +55,12 @@ export const PrimaryField = ({
               })
             : await postMelding({ body: { text } })
 
-        if (error) throw error
+        if (error) {
+          // Skip backend-traced HTTP errors; report client-side decoding errors.
+          if (response && !response.ok) return
+
+          throw error
+        }
 
         onMeldingPrefetched({
           classificationId: data.classification?.id,
@@ -66,9 +73,7 @@ export const PrimaryField = ({
 
         lastSubmittedTextRef.current = text
       } catch (error) {
-        // TODO: Log the error to an error reporting service
-        // eslint-disable-next-line no-console
-        console.error(error)
+        reportClientError(error, { message: 'Failed to prefetch melding', severity: 'WARN', source: 'call-site' })
       }
     })
   }

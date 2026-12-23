@@ -11,6 +11,10 @@ vi.mock('./MeldingForm', () => ({
   MeldingForm: vi.fn(() => <div>MeldingForm Component</div>),
 }))
 
+const { report } = vi.hoisted(() => ({ report: vi.fn() }))
+
+vi.mock('~/app/_utils/errorReporting/report', () => ({ report }))
+
 describe('Page', () => {
   const sources = [
     { id: 1, name: 'Brievenbus' },
@@ -147,11 +151,10 @@ describe('Page', () => {
       }),
       undefined,
     )
+    expect(report).not.toHaveBeenCalled()
   })
 
-  it('logs an error and renders the MeldingForm component with empty default values when fetching melding data fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+  it('renders the MeldingForm component with empty default values when fetching melding data fails', async () => {
     server.use(
       http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json('Test error', { status: 500 })),
       http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () =>
@@ -167,16 +170,17 @@ describe('Page', () => {
 
     render(PageComponent)
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Test error')
-
     expect(MeldingForm).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultValues: {},
       }),
       undefined,
     )
-
-    consoleErrorSpy.mockRestore()
+    expect(report).toHaveBeenCalledWith({
+      attributes: { 'melding.id': 1 },
+      message: 'Failed to prefill existing melding',
+      severity: 'WARN',
+    })
   })
 
   it('passes the existing note id to the MeldingForm component when it exists and belongs to the current user', async () => {
@@ -213,9 +217,7 @@ describe('Page', () => {
     )
   })
 
-  it('logs an error and renders the MeldingForm component with undefined existingNoteId when fetching note data fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+  it('renders the MeldingForm component with undefined existingNoteId when fetching note data fails', async () => {
     server.use(
       http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_NOTE, () => HttpResponse.json('Test error', { status: 500 })),
     )
@@ -224,37 +226,37 @@ describe('Page', () => {
 
     render(PageComponent)
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Test error')
-
     expect(MeldingForm).toHaveBeenCalledWith(
       expect.objectContaining({
         existingNoteId: undefined,
       }),
       undefined,
     )
-
-    consoleErrorSpy.mockRestore()
+    expect(report).toHaveBeenCalledWith({
+      attributes: { 'melding.id': 1 },
+      message: 'Failed to prefill existing note',
+      severity: 'WARN',
+    })
   })
 
-  it('logs an error and renders the MeldingForm component with undefined existingNoteId when fetching current user data fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+  it('renders the MeldingForm component with undefined existingNoteId when fetching current user data fails', async () => {
     server.use(http.get(ENDPOINTS.GET_USER_ME, () => HttpResponse.json('Test error', { status: 500 })))
 
     const PageComponent = await Page({ searchParams: Promise.resolve({ id: '1', token: 'valid-token' }) })
 
     render(PageComponent)
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Test error')
-
     expect(MeldingForm).toHaveBeenCalledWith(
       expect.objectContaining({
         existingNoteId: undefined,
       }),
       undefined,
     )
-
-    consoleErrorSpy.mockRestore()
+    expect(report).toHaveBeenCalledWith({
+      attributes: { 'melding.id': 1 },
+      message: 'Failed to prefill existing note',
+      severity: 'WARN',
+    })
   })
 
   it('renders the MeldingForm component with empty default values when id and token are provided but melding does not have necessary data', async () => {
