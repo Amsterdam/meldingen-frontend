@@ -19,6 +19,7 @@ import type { FormState } from '~/types'
 
 import { useDocumentTitleOnError } from '../_utils'
 import { submitAttachmentsForm } from './actions'
+import { AttachmentListItem } from './AttachmentListItem'
 import { ApiErrorAlert, BackLink, InvalidFormAlert } from '~/app/_components'
 import { TOP_ANCHOR_ID } from '~/constants'
 import { clientEnv } from '~/env/client'
@@ -181,7 +182,7 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
             {fileUploads.length > 0 && (
               <FileList>
                 {fileUploads.map(({ errorMessage, file, id, progress, serverId, status, xhr }) => (
-                  <FileList.Item
+                  <AttachmentListItem
                     deleteButtonId={id}
                     errorMessage={errorMessage ? t(errorMessage) : undefined}
                     file={file}
@@ -192,8 +193,11 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
                       progressFinishedLabel: t('file-upload.progress-finished'),
                       progressLoadingLabel: t('file-upload.progress-loading', { percentage: Math.round(progress) }),
                     }}
+                    meldingId={meldingId}
                     onDelete={() => handleOnDelete(id, file.name, xhr, serverId)}
+                    serverId={serverId}
                     status={status}
+                    token={token}
                   />
                 ))}
               </FileList>
