@@ -83,3 +83,8 @@
     display: inline;
   }
 }
+
+/* Dropping files does not work while disabled. Keep the space, so the layout does not shift when it gets enabled. */
+.upload:disabled .dropAreaText {
+  visibility: hidden;
+}
