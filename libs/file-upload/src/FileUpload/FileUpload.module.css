@@ -35,18 +35,42 @@
   }
 }
 
+.upload:disabled {
+  cursor: var(--ams-button-disabled-cursor);
+
+  .button {
+    cursor: inherit;
+  }
+
+  .button:global(.ams-button--primary) {
+    background-color: var(--ams-button-primary-disabled-background-color);
+    border-color: var(--ams-button-primary-disabled-border-color);
+  }
+
+  .button:global(.ams-button--secondary) {
+    background-color: var(--ams-button-secondary-disabled-background-color);
+    border-color: var(--ams-button-secondary-disabled-border-color);
+    color: var(--ams-button-secondary-disabled-color);
+  }
+
+  .button:global(.ams-button--tertiary) {
+    background-color: var(--ams-button-tertiary-disabled-background-color);
+    color: var(--ams-button-tertiary-disabled-color);
+  }
+}
+
 @media (hover: hover) {
-  .upload:hover .button:global(.ams-button--primary) {
+  .upload:hover:not(:disabled) .button:global(.ams-button--primary) {
     background-color: var(--ams-button-primary-hover-background-color);
     border-color: var(--ams-button-primary-hover-border-color);
   }
 
-  .upload:hover .button:global(.ams-button--secondary) {
+  .upload:hover:not(:disabled) .button:global(.ams-button--secondary) {
     box-shadow: var(--ams-button-secondary-hover-box-shadow);
     color: var(--ams-button-secondary-hover-color);
   }
 
-  .upload:hover .button:global(.ams-button--tertiary) {
+  .upload:hover:not(:disabled) .button:global(.ams-button--tertiary) {
     border-color: var(--ams-button-tertiary-hover-border-color);
     color: var(--ams-button-tertiary-hover-color);
   }
@@ -58,4 +82,9 @@
   @media screen and (min-width: 37.5rem) {
     display: inline;
   }
+}
+
+/* Dropping files does not work while disabled. Keep the space, so the layout does not shift when it gets enabled. */
+.upload:disabled .dropAreaText {
+  visibility: hidden;
 }

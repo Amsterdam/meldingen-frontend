@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { useActionState } from 'react'
+import { renderToString } from 'react-dom/server'
 
 import type { Props } from './Attachments'
 
@@ -346,5 +347,24 @@ describe('Attachments', () => {
 
     expect(alert).toHaveTextContent('errors.upload-in-progress.title')
     expect(alert).toHaveTextContent('errors.upload-in-progress.description')
+  })
+
+  it('disables the upload and delete buttons until React has hydrated the page', () => {
+    const attachments = <Attachments {...defaultProps} files={[existingFile]} />
+    const container = document.createElement('div')
+
+    document.body.appendChild(container)
+    container.innerHTML = renderToString(attachments)
+
+    const uploadButton = screen.getByRole('button', { name: /file-upload.button/ })
+    const deleteButton = screen.getByRole('button', { name: 'file-upload.action-button-delete existing.png' })
+
+    expect(uploadButton).toBeDisabled()
+    expect(deleteButton).toBeDisabled()
+
+    render(attachments, { container, hydrate: true })
+
+    expect(uploadButton).toBeEnabled()
+    expect(deleteButton).toBeEnabled()
   })
 })
