@@ -24,15 +24,17 @@ export const AttachmentListItem = ({ file, meldingId, serverId, token, ...restPr
   useEffect(() => {
     if (!needsThumbnail || !serverId) return
 
-    let isCancelled = false
+    const abortController = new AbortController()
 
     const fetchThumbnail = async () => {
       const { data, error } = await getMeldingByMeldingIdAttachmentByAttachmentIdDownload({
         path: { attachment_id: serverId, melding_id: meldingId },
         query: { token, type: 'thumbnail' },
+        signal: abortController.signal,
       })
 
-      if (isCancelled) return
+      // Aborting also returns an error, which we don't want to log
+      if (abortController.signal.aborted) return
 
       if (error) {
         // TODO: Log the error to an error reporting service
@@ -47,9 +49,7 @@ export const AttachmentListItem = ({ file, meldingId, serverId, token, ...restPr
 
     fetchThumbnail()
 
-    return () => {
-      isCancelled = true
-    }
+    return () => abortController.abort()
   }, [fileName, meldingId, needsThumbnail, serverId, token])
 
   return <FileList.Item {...restProps} file={thumbnail ?? file} />

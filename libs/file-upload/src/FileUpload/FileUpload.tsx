@@ -65,11 +65,14 @@ export const FileUpload = ({
   const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault()
 
+    if (disabled) return
+
     if (fileInputRef.current && event.dataTransfer && isContainingFiles(event.dataTransfer)) {
       fileInputRef.current.files = event.dataTransfer.files
 
       // Trigger change event of file input
       const changeEvent = new Event('change', { bubbles: true })
+
       fileInputRef.current.dispatchEvent(changeEvent)
     }
   }

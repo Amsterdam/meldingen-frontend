@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 
@@ -67,6 +67,19 @@ describe('FileUpload', () => {
 
     expect(screen.getByRole('button')).toBeDisabled()
     expect(screen.getByLabelText('File input')).toBeDisabled()
+  })
+
+  it('ignores dropped files when disabled', () => {
+    const onChange = vi.fn()
+
+    render(<FileUpload disabled onChange={onChange} />)
+
+    // jsdom does not have DataTransfer, so we pass the properties that the drop handler uses
+    const { files } = screen.getByLabelText<HTMLInputElement>('File input')
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files, types: ['Files'] } })
+
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('supports ref in React', () => {
