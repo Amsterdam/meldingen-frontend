@@ -62,6 +62,13 @@ describe('FileUpload', () => {
     expect(clickSpy).toHaveBeenCalled()
   })
 
+  it('disables the button and the file input', () => {
+    render(<FileUpload disabled onChange={vi.fn()} />)
+
+    expect(screen.getByRole('button')).toBeDisabled()
+    expect(screen.getByLabelText('File input')).toBeDisabled()
+  })
+
   it('supports ref in React', () => {
     const ref = createRef<HTMLInputElement>()
 

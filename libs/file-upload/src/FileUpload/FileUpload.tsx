@@ -43,6 +43,7 @@ export const FileUpload = ({
   'aria-labelledby': ariaLabelledBy,
   button,
   className,
+  disabled,
   dropAreaText = 'Of sleep de bestanden in dit vlak.',
   id,
   ref,
@@ -83,6 +84,7 @@ export const FileUpload = ({
         aria-describedby={ariaDescribedBy}
         aria-labelledby={ariaLabelledBy}
         className={clsx(styles.upload, className)}
+        disabled={disabled}
         id={id}
         onClick={handleClick}
         onDragOver={handleDragOver}
@@ -105,6 +107,7 @@ export const FileUpload = ({
       <input
         {...inputProps}
         aria-label="File input" // This is only used in tests, the input is hidden for users
+        disabled={disabled}
         hidden
         ref={fileInputRef}
         tabIndex={-1}

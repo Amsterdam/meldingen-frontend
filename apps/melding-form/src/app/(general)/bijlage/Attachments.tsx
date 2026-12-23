@@ -4,7 +4,7 @@ import { Paragraph } from '@amsterdam/design-system-react'
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect, useId, useRef, useState } from 'react'
+import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
 import type { ErroredFileUpload, ExistingFile, FileUploadState } from '@meldingen/file-upload'
@@ -56,6 +56,14 @@ const deleteAttachment = async (meldingId: number, token: string, serverId: numb
   return { error }
 }
 
+// Returns false on the server and during hydration, and true as soon as React handles events.
+const useIsHydrated = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
+
 const initialState: Pick<FormState, 'apiError'> = {}
 
 const isErroredFileUpload = (upload: FileUploadState): upload is ErroredFileUpload => upload.status === 'error'
@@ -63,6 +71,9 @@ const isErroredFileUpload = (upload: FileUploadState): upload is ErroredFileUplo
 export const Attachments = ({ files, formData, meldingId, token }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null)
   const fileUploadId = useId()
+
+  // The upload and delete buttons do not work until React has started, so we disable them until then.
+  const isHydrated = useIsHydrated()
 
   const t = useTranslations('attachments')
   const tShared = useTranslations('shared')
@@ -172,6 +183,7 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
                 text: t('file-upload.button'),
                 variant: 'secondary',
               }}
+              disabled={!isHydrated}
               dropAreaText={t('file-upload.drop-area')}
               id={fileUploadId}
               multiple
@@ -194,7 +206,7 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
                       progressLoadingLabel: t('file-upload.progress-loading', { percentage: Math.round(progress) }),
                     }}
                     meldingId={meldingId}
-                    onDelete={() => handleOnDelete(id, file.name, xhr, serverId)}
+                    onDelete={isHydrated ? () => handleOnDelete(id, file.name, xhr, serverId) : undefined}
                     serverId={serverId}
                     status={status}
                     token={token}
