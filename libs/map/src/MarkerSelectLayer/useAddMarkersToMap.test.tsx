@@ -12,6 +12,7 @@ import type { Props } from './useAddMarkersToMap'
 
 import { containerAssets } from './mocks/data'
 import { createClusterIcon, useAddMarkersToMap } from './useAddMarkersToMap'
+import { AssetIcon } from './utils/getAssetIcon'
 
 const mockMapInstance = {
   addLayer: vi.fn(),
@@ -343,48 +344,41 @@ describe('useAddMarkersToMap', () => {
     expect(icon.options.className).toBe('meldingen-cluster active')
   })
 
-  it('falls back to /asset-fallback.svg when a marker icon fails to load', () => {
-    const img = document.createElement('img')
+  it('gives markers an icon that falls back to /asset-fallback.svg', () => {
+    renderHook(() => useAddMarkersToMap({ ...defaultProps, features: containerAssets }))
 
-    img.src = '/container/rest.svg'
+    const markers = (
+      mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup
+    ).getLayers() as unknown as L.Marker[]
 
-    const getElementSpy = vi.spyOn(L.Marker.prototype, 'getElement').mockReturnValue(img)
+    expect(markers[0].getIcon()).toBeInstanceOf(AssetIcon)
+    expect(markers[0].getIcon().options).toMatchObject({ fallbackIconSrc: '/asset-fallback.svg' })
+  })
 
+  it('only updates the icons of markers whose selection changed', () => {
     const props = { ...defaultProps, features: containerAssets }
     const { rerender } = renderHook((hookProps) => useAddMarkersToMap(hookProps), { initialProps: props })
 
     const markers = (
       mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup
     ).getLayers() as unknown as L.Marker[]
-    const firstMarker = markers[0]
-
-    firstMarker.fire('add')
-    img.dispatchEvent(new Event('error'))
-
-    expect(img.src).toContain('/asset-fallback.svg')
+    const setIconSpies = markers.map((marker) => vi.spyOn(marker, 'setIcon'))
 
     rerender({ ...props, selectedMarkers: [containerAssets[0]] })
-    img.src = '/container/rest.svg'
-    img.dispatchEvent(new Event('error'))
 
-    expect(img.src).toContain('/asset-fallback.svg')
+    const selectedIndex = markers.findIndex((marker) => marker.getIcon().options.iconSize?.toString() === '60,60')
 
-    getElementSpy.mockRestore()
-  })
+    expect(selectedIndex).not.toBe(-1)
+    setIconSpies.forEach((spy, index) => {
+      expect(spy).toHaveBeenCalledTimes(index === selectedIndex ? 1 : 0)
+    })
 
-  it('does nothing on add when marker element is missing', () => {
-    const getElementSpy = vi.spyOn(L.Marker.prototype, 'getElement').mockReturnValue(undefined)
+    // Unchanged props should not touch any marker
+    rerender({ ...props, features: [...containerAssets], selectedMarkers: [containerAssets[0]] })
 
-    renderHook(() => useAddMarkersToMap({ ...defaultProps, features: containerAssets }))
-
-    const markers = (
-      mockMarkerLayerRef.current as unknown as LeafletMarkerClusterGroup
-    ).getLayers() as unknown as L.Marker[]
-    const firstMarker = markers[0]
-
-    expect(() => firstMarker.fire('add')).not.toThrow()
-
-    getElementSpy.mockRestore()
+    setIconSpies.forEach((spy, index) => {
+      expect(spy).toHaveBeenCalledTimes(index === selectedIndex ? 1 : 0)
+    })
   })
 
   it('handles clicking a selected marker', () => {

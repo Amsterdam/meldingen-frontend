@@ -10,7 +10,7 @@ import type { Feature } from '@meldingen/api-client'
 
 import type { Coordinates } from '../types'
 
-import { getAssetIcon } from './utils/getAssetIcon'
+import { getAssetIcon, isSameAssetIcon } from './utils/getAssetIcon'
 
 export const createClusterIcon = (cluster: MarkerCluster, isActive?: boolean) => {
   // Cluster markers should not be keyboard accessible
@@ -59,25 +59,14 @@ export const useAddMarkersToMap = ({
   const markerFeatures = useRef(new Map<Marker, { feature: Feature; position: LatLng }>())
   const clusterGroupRef = useRef<(Layer & MarkerClusterGroup) | null>(null)
 
-  const updateMarkerIcon = useEffectEvent((marker: Marker, feature: Feature) => {
-    marker.setIcon(
-      getAssetIcon(
-        feature,
-        selectedMarkers.some(({ id }) => id === feature.id),
-        iconConfig,
-        fallbackIconSrc,
-      ),
-    )
-
-    const el = marker.getElement() as HTMLImageElement | undefined
-
-    if (!el) return
-
-    el.onerror = () => {
-      el.onerror = null
-      el.src = fallbackIconSrc
-    }
-  })
+  const createMarkerIcon = useEffectEvent((feature: Feature) =>
+    getAssetIcon(
+      feature,
+      selectedMarkers.some(({ id }) => id === feature.id),
+      iconConfig,
+      fallbackIconSrc,
+    ),
+  )
 
   const createCurrentClusterIcon = useEffectEvent((cluster: MarkerCluster) => {
     const selectedMarkerIds = new Set(selectedMarkers.map(({ id }) => id))
@@ -199,11 +188,11 @@ export const useAddMarkersToMap = ({
       }
 
       const marker = new Marker(position, {
+        icon: createMarkerIcon(feature),
         keyboard: false,
       })
 
       markers.set(marker, { feature, position })
-      updateMarkerIcon(marker, feature)
       marker.on('click', () => {
         // Markers survive refreshes, so read the latest feature data and original
         // coordinates instead of capturing the values from marker creation.
@@ -211,7 +200,7 @@ export const useAddMarkersToMap = ({
 
         handleMarkerClick(asset.feature, { lat: asset.position.lat, lng: asset.position.lng })
       })
-      marker.on('add', () => updateMarkerIcon(marker, markers.get(marker)!.feature))
+
       newMarkers.push(marker)
     }
 
@@ -232,10 +221,22 @@ export const useAddMarkersToMap = ({
 
     if (!group) return
 
+    // Only touch markers whose icon actually changed (e.g. the one marker that was (de)selected),
+    // so a refresh does not rebuild every marker and cluster icon.
+    const changedMarkers: Marker[] = []
+
     for (const [marker, { feature }] of markerFeatures.current) {
-      updateMarkerIcon(marker, feature)
+      const icon = createMarkerIcon(feature)
+
+      if (isSameAssetIcon(marker.getIcon(), icon)) continue
+
+      marker.setIcon(icon)
+      changedMarkers.push(marker)
     }
 
-    group.refreshClusters([...markerFeatures.current.keys()])
+    // A cluster's active state only depends on its children, so refreshing the parents of changed markers is enough.
+    if (changedMarkers.length > 0) {
+      group.refreshClusters(changedMarkers)
+    }
   }, [map, features, selectedMarkers, iconConfig.entry, iconConfig.folder, fallbackIconSrc])
 }
