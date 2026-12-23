@@ -30,6 +30,16 @@ test('shows the Melding Form not-found page for an unknown URL', async ({ page }
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
+  test('renders the public form', async ({ page }) => {
+    const response = await page.goto('./')
+    const main = page.getByRole('main')
+    const textInput = main.getByRole('textbox')
+
+    expect(response?.status()).toBe(200)
+    await expect(textInput).toBeVisible()
+    await expect(main.getByRole('button', { exact: true, name: translations.homepage['submit-button'] })).toBeVisible()
+  })
+
   test('renders request-dependent content without streaming scripts', async ({ page }) => {
     const t = translations['cookie-storing']
     const response = await page.goto('cookie-storing')

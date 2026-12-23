@@ -1,6 +1,6 @@
 import type { FocusEvent, TransitionStartFunction } from 'react'
 
-import { CharacterCount, ErrorMessage, Field, Label, TextArea } from '@amsterdam/design-system-react'
+import { ErrorMessage, Field, FormFieldStatus, Label, TextArea } from '@amsterdam/design-system-react'
 import { useRef, useState } from 'react'
 
 import type { StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
@@ -105,7 +105,11 @@ export const PrimaryField = ({
         ref={ref}
         rows={4}
       />
-      {maxCharCount && <CharacterCount length={charCount} maxLength={maxCharCount} />}
+      {maxCharCount && (
+        <FormFieldStatus>
+          <FormFieldStatus.CharacterCount length={charCount} maxLength={maxCharCount} />
+        </FormFieldStatus>
+      )}
     </Field>
   )
 }

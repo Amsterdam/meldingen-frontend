@@ -5,7 +5,6 @@ import { HouseFillIcon, PlusCircleFillIcon } from '@amsterdam/design-system-reac
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import NextLink from 'next/link'
-import { Suspense } from 'react'
 
 import { Menu, Page } from '@meldingen/ui'
 
@@ -13,6 +12,8 @@ import { ApiClientInitializer } from './_api-client/ApiClientInitializer'
 import { Header } from './_components/Header'
 
 import './global.css'
+
+export const instant = false
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('metadata')
@@ -50,7 +51,7 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
             <Menu className="ams-page__area--menu" inWideWindow>
               {menuItems}
             </Menu>
-            <Suspense>{children}</Suspense>
+            {children}
           </Page>
         </body>
       </NextIntlClientProvider>
