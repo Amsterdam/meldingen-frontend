@@ -17,3 +17,6 @@ export const SESSION_COOKIE_OPTIONS = {
 export const TOP_ANCHOR_ID = 'top'
 
 export const ASSET_FALLBACK_SRC = '/asset-fallback.svg'
+
+// Definitions for unstable_cache (revalidations)
+export const ONE_HOUR_IN_SECONDS = 3600

@@ -25,22 +25,3 @@ graph TD
     BFE <-.-> EXT["Extern"]
     AFE <-.-> FB["Functioneel beheer"]
 ```
-
-## Instant-navigation validation (Next.js)
-
-With `cacheComponents: true`, Next.js validates pages for instant navigation in development by default.
-Both the Melding Form and Back Office make this validation opt-in with
-`experimental.instantInsights.validationLevel: 'manual-warning'` in their
-[Melding Form config](../apps/melding-form/next.config.ts) and
-[Back Office config](../apps/back-office/next.config.ts), instead of adding
-`export const instant = false` to every page.
-To validate a specific page, add `export const instant = true` to its Server Component module.
-
-Both apps also export `instant = false` from their root layouts to disable static-shell validation.
-This allows request-dependent content to render without a root Suspense boundary while keeping
-Cache Components enabled for the existing `use cache` helpers.
-Do not wrap the entire page content in Suspense or a `loading.tsx` boundary just to satisfy validation:
-streamed content needs JavaScript to become visible, which breaks our
-[progressive-enhancement requirements](./decisions/0006-apply-progressive-enhancement.md).
-The root export does not disable child-page navigation validation; the `manual-warning` setting
-controls that separately.
