@@ -43,6 +43,7 @@ export const FileUpload = ({
   'aria-labelledby': ariaLabelledBy,
   button,
   className,
+  disabled,
   dropAreaText = 'Of sleep de bestanden in dit vlak.',
   id,
   ref,
@@ -64,11 +65,14 @@ export const FileUpload = ({
   const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault()
 
+    if (disabled) return
+
     if (fileInputRef.current && event.dataTransfer && isContainingFiles(event.dataTransfer)) {
       fileInputRef.current.files = event.dataTransfer.files
 
       // Trigger change event of file input
       const changeEvent = new Event('change', { bubbles: true })
+
       fileInputRef.current.dispatchEvent(changeEvent)
     }
   }
@@ -83,6 +87,7 @@ export const FileUpload = ({
         aria-describedby={ariaDescribedBy}
         aria-labelledby={ariaLabelledBy}
         className={clsx(styles.upload, className)}
+        disabled={disabled}
         id={id}
         onClick={handleClick}
         onDragOver={handleDragOver}
@@ -105,6 +110,7 @@ export const FileUpload = ({
       <input
         {...inputProps}
         aria-label="File input" // This is only used in tests, the input is hidden for users
+        disabled={disabled}
         hidden
         ref={fileInputRef}
         tabIndex={-1}
