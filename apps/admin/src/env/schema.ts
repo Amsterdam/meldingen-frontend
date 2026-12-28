@@ -50,6 +50,8 @@ const authCheck = (data: Record<string, string | undefined>, ctx: z.RefinementCt
 
 export const envSchema = z
   .object({
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(),
+    OTEL_SERVICE_NAME: z.string().optional(),
     VITE_BACKEND_BASE_URL: z.url(),
     ...authShape,
   })

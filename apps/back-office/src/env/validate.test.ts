@@ -1,5 +1,10 @@
 import { validateAuthEnv, validateClientEnv, validateServerEnv } from './validate'
 
+const stubServerEnv = () => {
+  vi.stubEnv('MELDING_FORM_BASE_URL', 'http://localhost:3000')
+  vi.stubEnv('NEXT_INTERNAL_BACKEND_BASE_URL', 'http://localhost:8000')
+}
+
 describe('environment validation', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -33,7 +38,19 @@ describe('environment validation', () => {
     await expect(import('../../next.config')).rejects.toThrow('Invalid client environment variables')
   })
 
-  it('allows an explicitly empty base path without requiring server variables', async () => {
+  it.each(['MELDING_FORM_BASE_URL', 'NEXT_INTERNAL_BACKEND_BASE_URL'])(
+    'stops Next.js configuration loading when server variable %s is missing',
+    async (variable) => {
+      stubServerEnv()
+      vi.stubEnv(variable, undefined)
+
+      await expect(import('../../next.config')).rejects.toThrow('Invalid server environment variables')
+    },
+  )
+
+  it('allows an explicitly empty base path', async () => {
+    stubServerEnv()
+
     const { default: config } = await import('../../next.config')
 
     expect(config.basePath).toBe('')
