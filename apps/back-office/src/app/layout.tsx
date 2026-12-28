@@ -13,8 +13,6 @@ import { Header } from './_components/Header'
 
 import './global.css'
 
-export const instant = false
-
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('metadata')
 
