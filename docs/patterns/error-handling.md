@@ -87,6 +87,8 @@ There are a few exceptions, which are detailed below.
 - When performing an action, an error may occur.
   This can be a server error, or a 4XX or 5XX response from the back end.
   In such cases, we display the current page with an `ApiErrorAlert` at the top of the `main` container, the same pattern the Melding form uses for action errors.
+  - An exception to this is submitting `/melden` for an existing melding that has expired.
+    In that case, we create a new melding with the submitted answers.
 - Form validation is also done by the back end.
   If a user’s submission fails validation, we show an `InvalidFormAlert` with the field-level errors, following [the form validation documentation](./form-validation.md).
 - A page only ever shows one alert at a time: either `ApiErrorAlert` or `InvalidFormAlert`, never both.

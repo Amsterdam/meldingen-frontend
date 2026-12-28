@@ -266,6 +266,44 @@ describe('postMeldingForm', () => {
     vi.unstubAllEnvs()
   })
 
+  it.each([401, 404])('creates a new melding and note when the existing melding has expired (%s)', async (status) => {
+    vi.stubEnv('MELDING_FORM_BASE_URL', redirectBaseUrl)
+
+    server.use(
+      http.patch(ENDPOINTS.PATCH_MELDING_BY_MELDING_ID_MELDER, () => HttpResponse.json('Error message', { status })),
+    )
+
+    const patchNoteSpy = vi.spyOn(apiClientProxy, 'patchMeldingByMeldingIdNoteByNoteId')
+    const postNoteSpy = vi.spyOn(apiClientProxy, 'postMeldingByMeldingIdNote')
+
+    await postMeldingForm(
+      {
+        existingId: 456,
+        existingNoteId: 789,
+        existingToken: 'expired-token',
+        requiredErrorMessage: 'Dit veld is verplicht.',
+      },
+      null,
+      createFormData({ addNote: noteDoc('Test note') }),
+    )
+
+    const params = new URLSearchParams({
+      classification_id: '2',
+      created_at: '2025-05-26T11:56:34.081Z',
+      id: '123',
+      public_id: 'B100AA',
+      token: 'test-token',
+    })
+
+    expect(patchNoteSpy).not.toHaveBeenCalled()
+    expect(postNoteSpy).toHaveBeenCalledWith({ body: { text: 'Test note' }, path: { melding_id: 123 } })
+    expect(redirect).toHaveBeenCalledWith(`testBaseUrl/back-office-entry?${params}`)
+
+    patchNoteSpy.mockRestore()
+    postNoteSpy.mockRestore()
+    vi.unstubAllEnvs()
+  })
+
   it('uses a PATCH request when prefetchedMelding contains valid melding data', async () => {
     vi.stubEnv('MELDING_FORM_BASE_URL', redirectBaseUrl)
 

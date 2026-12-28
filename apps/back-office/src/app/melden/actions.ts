@@ -54,11 +54,17 @@ const isMeldingData = (value: unknown): value is MeldingData =>
 
 const createOrUpdateMelding = async (text: string, id?: number, token?: string) => {
   if (id && token) {
-    return await patchMeldingByMeldingIdMelder({
+    const result = await patchMeldingByMeldingIdMelder({
       body: { text },
       path: { melding_id: id },
       query: { token },
     })
+
+    // The back end returns a 401 when the melding has expired, and a 404 once it has been cleaned up.
+    // In both cases, we create a new melding instead.
+    const isMeldingExpired = result.response?.status === 401 || result.response?.status === 404
+
+    if (!isMeldingExpired) return result
   }
 
   return await postMelding({ body: { text } })
@@ -162,7 +168,10 @@ export const postMeldingForm = async (
 
   if (updateMeldingError) return { apiError: updateMeldingError, formData }
 
-  const result = await createOrUpdateNote(isEmpty, markdown, id, existingNoteId)
+  // The existing note belongs to the existing melding, so don't use it if we created a new one
+  const noteId = id === existingId ? existingNoteId : undefined
+
+  const result = await createOrUpdateNote(isEmpty, markdown, id, noteId)
 
   if (result?.error) return { apiError: result.error, formData }
 
