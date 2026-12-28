@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect } from 'react'
+import { useActionState } from 'react'
 
 import type { NoteOutput } from '@meldingen/api-client'
 
@@ -48,14 +48,6 @@ export const NoteFormPage = ({
     hasApiError: Boolean(apiError),
     validationErrorCount: validationErrors?.length,
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   const editorValue = formData?.get(fieldName)?.toString() ?? defaultValue
   const errorMessage = validationErrors?.find((error) => error.key === fieldName)?.message
