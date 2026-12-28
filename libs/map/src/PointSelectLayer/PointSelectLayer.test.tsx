@@ -1,7 +1,8 @@
 import type { Map } from 'leaflet'
 import type { Mock } from 'vitest'
 
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { Activity, useState } from 'react'
 import { vi } from 'vitest'
 
 import { MapComponent } from '../Map/Map'
@@ -24,6 +25,29 @@ const defaultProps = {
 }
 
 describe('PointSelectLayer', () => {
+  it('recreates the map before restoring layers from a hidden route', () => {
+    const MapRoute = () => {
+      const [isVisible, setIsVisible] = useState(true)
+
+      return (
+        <>
+          <button onClick={() => setIsVisible(false)}>Hide map</button>
+          <button onClick={() => setIsVisible(true)}>Show map</button>
+          <Activity mode={isVisible ? 'visible' : 'hidden'}>
+            <MapComponent>
+              <PointSelectLayer {...defaultProps} selectedPoint={testCoords} />
+            </MapComponent>
+          </Activity>
+        </>
+      )
+    }
+
+    render(<MapRoute />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide map' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show map' }))
+  })
+
   it('renders Crosshair', () => {
     const { container } = render(<PointSelectLayer {...defaultProps} />)
 
