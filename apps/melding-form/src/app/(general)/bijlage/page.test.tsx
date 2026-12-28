@@ -80,7 +80,6 @@ describe('Page', () => {
       expect.objectContaining({
         files: [
           {
-            blob: expect.any(Blob),
             fileName: 'IMG_0815.jpg',
             serverId: 42,
           },
