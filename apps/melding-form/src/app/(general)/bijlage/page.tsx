@@ -1,11 +1,6 @@
 import { cookies } from 'next/headers'
 
-import type { ExistingFile } from '@meldingen/file-upload'
-
-import {
-  getMeldingByMeldingIdAttachmentByAttachmentIdDownload,
-  getMeldingByMeldingIdAttachmentsMelder,
-} from '@meldingen/api-client'
+import { getMeldingByMeldingIdAttachmentsMelder } from '@meldingen/api-client'
 
 import { getStaticFormByType } from '../_utils/getStaticFormByType'
 import { Attachments } from './Attachments'
@@ -40,40 +35,13 @@ export default async () => {
     console.error(attachmentError)
   }
 
-  // TODO: we're fetching the attachments on the server here, which means we have to wait for all downloads to finish before we can render the page.
-  // We should probably implement a different approach where we fetch the attachments on the client after the page has loaded.
-  const attachments = attachmentData
-    ? await Promise.all(
-        attachmentData.map(async ({ id, original_filename }): Promise<ExistingFile> => {
-          const { data, error } = await getMeldingByMeldingIdAttachmentByAttachmentIdDownload({
-            path: { attachment_id: id, melding_id: parseInt(meldingId, 10) },
-            query: { token, type: 'thumbnail' },
-          })
-
-          // The call returns an error if the download is not ready yet.
-          // We should not throw an error in that case, but just show the file name without the image.
-          if (error) {
-            // TODO: Log the error to an error reporting service
-            // eslint-disable-next-line no-console
-            console.error(error)
-          }
-
-          // Returning blob instead of File since the File api is not available in Node.js
-          return {
-            blob: data,
-            fileName: original_filename,
-            serverId: id,
-          }
-        }),
-      )
-    : []
+  // Only pass the metadata here. The thumbnails are fetched per file in AttachmentListItem, so they don't block the page.
+  const files = (attachmentData ?? []).map(({ id, original_filename }) => ({
+    fileName: original_filename,
+    serverId: id,
+  }))
 
   return (
-    <Attachments
-      files={attachments}
-      formData={filteredAttachmentsForm}
-      meldingId={parseInt(meldingId, 10)}
-      token={token}
-    />
+    <Attachments files={files} formData={filteredAttachmentsForm} meldingId={parseInt(meldingId, 10)} token={token} />
   )
 }
