@@ -1,8 +1,9 @@
-import type { Layer, Map, MarkerCluster, PointExpression } from 'leaflet'
+import type { Layer, Map, PointExpression } from 'leaflet'
+import type { MarkerCluster } from 'leaflet.markercluster'
 import type { RefObject } from 'react'
 
-import L, { divIcon, latLng, Marker } from 'leaflet'
-import 'leaflet.markercluster'
+import { divIcon, latLng, Marker } from 'leaflet'
+import { MarkerClusterGroup } from 'leaflet.markercluster'
 import { useEffect } from 'react'
 
 import type { Feature } from '@meldingen/api-client'
@@ -63,7 +64,8 @@ export const useAddMarkersToMap = ({
 
     markerLayerRef.current?.remove()
 
-    const markerClusterGroup = L.markerClusterGroup({
+    // The v2 declarations omit inherited Leaflet 1 layer methods, which the runtime group still provides.
+    const markerClusterGroup = new MarkerClusterGroup({
       iconCreateFunction: (cluster) => {
         const isActive = cluster.getAllChildMarkers().some((marker) => {
           const markerId = markerIds.get(marker)
@@ -74,7 +76,7 @@ export const useAddMarkersToMap = ({
         return createClusterIcon(cluster, isActive)
       },
       showCoverageOnHover: false,
-    })
+    }) as unknown as Layer & MarkerClusterGroup
 
     for (const feature of features) {
       if (!feature.geometry || feature.geometry.type !== 'Point') continue
