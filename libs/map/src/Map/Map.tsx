@@ -62,6 +62,7 @@ export const MapComponent = ({ children, isInert, testMapInstance }: Props) => {
 
     // On component unmount, destroy the map and all related events
     return () => {
+      setMapInstance(undefined)
       map.remove()
       createdMapInstance.current = false
     }
