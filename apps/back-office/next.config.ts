@@ -2,9 +2,11 @@ import type { NextConfig } from 'next'
 
 import createNextIntlPlugin from 'next-intl/plugin'
 
-import { validateClientEnv } from './src/env/validate'
+import { validateClientEnv, validateServerEnv } from './src/env/validate'
 
 const clientEnv = validateClientEnv()
+
+validateServerEnv()
 
 const nextConfig: NextConfig = {
   agentRules: false,
