@@ -13,7 +13,7 @@ import {
 } from '@amsterdam/design-system-react'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useState } from 'react'
 
 import type { ClassificationOutput, SimpleClassificationOutput } from '@meldingen/api-client'
 
@@ -57,14 +57,6 @@ export const ChangeCategory = ({ classifications, meldingClassification, melding
     hasApiError: Boolean(apiError),
     validationErrorCount: validationErrors?.length,
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   const classificationValue = (formData?.get('classificationQuery') as string | null) ?? meldingClassification?.name
   const classificationValidationErrorMessage = validationErrors?.find(

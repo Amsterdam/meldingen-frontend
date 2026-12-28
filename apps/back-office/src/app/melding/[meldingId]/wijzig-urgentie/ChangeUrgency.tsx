@@ -4,7 +4,7 @@ import { ActionGroup, Button, FieldSet, Heading, Radio } from '@amsterdam/design
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect } from 'react'
+import { useActionState } from 'react'
 
 import type { MeldingOutput } from '@meldingen/api-client'
 
@@ -49,14 +49,6 @@ export const ChangeUrgency = ({ currentUrgency, meldingId, publicId }: Props) =>
     apiErrorMessage: apiError ? t(`errors.${apiError.type}.heading`) : undefined,
     hasApiError: Boolean(apiError),
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   const urgencyToDisplay = urgencyFromAction ?? String(currentUrgency)
 
