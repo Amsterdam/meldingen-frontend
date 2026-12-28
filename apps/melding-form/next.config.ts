@@ -8,7 +8,6 @@ validateClientEnv()
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  cacheComponents: true,
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   experimental: {
     instantInsights: {
@@ -16,7 +15,6 @@ const nextConfig: NextConfig = {
     },
   },
   output: 'standalone',
-  partialPrefetching: true,
 }
 
 const withNextIntl = createNextIntlPlugin()
