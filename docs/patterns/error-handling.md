@@ -30,6 +30,10 @@ There are a few exceptions, which are detailed below.
     All we do is log the errors.
 - On page load for all pages except the first, we verify if the required session cookies (an `id` and `token`) are present.
   If they are absent, we redirect to the first page.
+- If the melding belonging to these cookies has expired (the back end returns a `401`, or a `404` once it is cleaned up), we redirect to `/cookie-storing`, both on page load and when performing an action.
+  An API client interceptor (`src/app/_utils/redirectWhenMeldingExpired.ts`) does this for server requests that send a melding token, so pages and actions do not have to check for it.
+  It does not apply to requests from the browser, such as uploading and deleting attachments.
+  The first page is an exception: on page load, it ignores the expired melding, so submitting the form creates a new one.
 - When performing an action, an error may occur.
   This can be a server error, or a 4XX or 5XX response from the back end.
   In such cases, we display the current page with an `ApiErrorAlert` at the top of the `main` container.
