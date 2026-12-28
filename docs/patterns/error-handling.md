@@ -42,6 +42,7 @@ There are a few exceptions, which are detailed below.
 - A page only ever shows one alert at a time: either `ApiErrorAlert` or `InvalidFormAlert`, never both.
 - If session tokens are missing when executing an action, we redirect to `/cookie-storing`.
   From there, a user can start the form flow again.
+  Users who came from the Back Office go back to its `/melden` page instead.
   Directly redirecting to the first page would be too abrupt, hence the intermediate page.
 - When a user navigates to a path that does not exist, we show a `not-found` page.
 

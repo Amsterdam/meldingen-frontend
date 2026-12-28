@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 
 import { client } from '@meldingen/api-client'
 
+import { redirectWhenMeldingExpired } from '../_utils/redirectWhenMeldingExpired'
 import { resolveClassificationRedirect } from '../_utils/resolveClassificationRedirect'
 import { COOKIES, SESSION_COOKIE_OPTIONS } from '~/constants'
 import { serverEnv } from '~/env/server'
@@ -15,6 +16,8 @@ import { serverEnv } from '~/env/server'
 client.setConfig({
   baseUrl: serverEnv.NEXT_INTERNAL_BACKEND_BASE_URL,
 })
+
+client.interceptors.error.use(redirectWhenMeldingExpired)
 
 export const GET = async (request: NextRequest) => {
   const { searchParams } = request.nextUrl
@@ -32,6 +35,9 @@ export const GET = async (request: NextRequest) => {
 
   // Set session variables in cookies
   const cookieStore = await cookies()
+
+  // The address belongs to the previous melding, so don't use it for another one.
+  if (cookieStore.get(COOKIES.ID)?.value !== id) cookieStore.delete(COOKIES.ADDRESS)
 
   cookieStore.set(COOKIES.ID, id, SESSION_COOKIE_OPTIONS)
   cookieStore.set(COOKIES.TOKEN, token, SESSION_COOKIE_OPTIONS)
