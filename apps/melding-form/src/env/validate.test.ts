@@ -33,7 +33,23 @@ describe('environment validation', () => {
     await expect(import('../../next.config')).rejects.toThrow('Invalid client environment variables')
   })
 
-  it('loads Next.js configuration with valid client variables without requiring server variables', async () => {
+  it.each([
+    ['MELDING_FORM_BASE_URL', undefined],
+    ['MELDING_FORM_BASE_URL', ''],
+    ['NEXT_INTERNAL_BACKEND_BASE_URL', undefined],
+    ['NEXT_INTERNAL_BACKEND_BASE_URL', ''],
+  ])('stops Next.js configuration loading when server variable %s is %s', async (variable, value) => {
+    vi.stubEnv('MELDING_FORM_BASE_URL', 'http://localhost:3000')
+    vi.stubEnv('NEXT_INTERNAL_BACKEND_BASE_URL', 'http://localhost:8000')
+    vi.stubEnv(variable, value)
+
+    await expect(import('../../next.config')).rejects.toThrow('Invalid server environment variables')
+  })
+
+  it('loads Next.js configuration with valid client and server variables', async () => {
+    vi.stubEnv('MELDING_FORM_BASE_URL', 'http://localhost:3000')
+    vi.stubEnv('NEXT_INTERNAL_BACKEND_BASE_URL', 'http://localhost:8000')
+
     await expect(import('../../next.config')).resolves.toHaveProperty('default')
   })
 
