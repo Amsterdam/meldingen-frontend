@@ -199,6 +199,12 @@ export type AttachmentOutput = {
      */
     original_media_type: string;
     user: UserOutput | null;
+    /**
+     * Is Image
+     */
+    is_image: boolean;
+    thumbnail: ThumbnailObject | null;
+    optimized: OptimizedMediaObject | null;
 };
 
 /**
@@ -291,6 +297,15 @@ export type ClassificationOutput = {
      */
     name: string;
     /**
+     * Service Level Objective Text
+     */
+    service_level_objective_text: string;
+    /**
+     * Service Level Objective Days
+     */
+    service_level_objective_days: number;
+    service_level_objective_day_type: DaysType;
+    /**
      * Instructions
      */
     instructions?: string | null;
@@ -302,6 +317,28 @@ export type ClassificationOutput = {
      * Asset Type
      */
     asset_type?: number | null;
+};
+
+/**
+ * ClassificationOutputPublic
+ */
+export type ClassificationOutputPublic = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Name
+     */
+    name: string;
     /**
      * Service Level Objective Text
      */
@@ -1736,17 +1773,13 @@ export type Max = {
 };
 
 /**
- * MeldingAssetInput
+ * MeldingAssetInputV2
  */
-export type MeldingAssetInput = {
+export type MeldingAssetInputV2 = {
     /**
      * External Id
      */
     external_id: string;
-    /**
-     * Asset Type Id
-     */
-    asset_type_id: number;
     /**
      * Label
      */
@@ -1956,6 +1989,20 @@ export type MeldingServiceLevelObjectiveOutput = {
      * Days Passed
      */
     days_passed: number;
+};
+
+/**
+ * MeldingSetAssetsInput
+ */
+export type MeldingSetAssetsInput = {
+    /**
+     * Assets
+     */
+    assets: Array<MeldingAssetInputV2>;
+    /**
+     * Asset Type Id
+     */
+    asset_type_id: number;
 };
 
 /**
@@ -2289,6 +2336,10 @@ export type NoteInput = {
      * Text
      */
     text: string;
+    /**
+     * Parent Note Id
+     */
+    parent_note_id?: number | null;
 };
 
 /**
@@ -2315,45 +2366,23 @@ export type NoteOutput = {
      * Melding Id
      */
     melding_id: number;
-    /**
-     * User Id
-     */
-    user_id: number;
-    /**
-     * Classification Id
-     */
-    classification_id?: number | null;
-};
-
-/**
- * NoteRetrieveOutput
- */
-export type NoteRetrieveOutput = {
-    /**
-     * Id
-     */
-    id: number;
-    /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Updated At
-     */
-    updated_at: string;
-    /**
-     * Text
-     */
-    text: string;
-    /**
-     * Melding Id
-     */
-    melding_id: number;
     user: UserOutput;
     /**
      * Classification Id
      */
     classification_id?: number | null;
+    /**
+     * Parent Note Id
+     */
+    parent_note_id?: number | null;
+    /**
+     * Parent Note Text Snapshot
+     */
+    parent_note_text_snapshot?: string | null;
+    /**
+     * Parent Updated At Snapshot
+     */
+    parent_updated_at_snapshot?: string | null;
 };
 
 /**
@@ -2364,6 +2393,23 @@ export type NoteUpdateInput = {
      * Text
      */
     text: string;
+};
+
+/**
+ * OptimizedMediaObject
+ *
+ * Represents an optimized media file with its path and media type.
+ * Extendable to other media types if needed.
+ */
+export type OptimizedMediaObject = {
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Media Type
+     */
+    media_type: 'image/webp';
 };
 
 /**
@@ -3074,6 +3120,22 @@ export type TextAnswerQuestionOutput = {
 };
 
 /**
+ * ThumbnailObject
+ *
+ * Represents a thumbnail image with its path and media type.
+ */
+export type ThumbnailObject = {
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Media Type
+     */
+    media_type: 'image/webp';
+};
+
+/**
  * TimeAnswerInput
  */
 export type TimeAnswerInput = {
@@ -3483,6 +3545,12 @@ export type GetAttachmentByIdResponse = GetAttachmentByIdResponses[keyof GetAtta
 
 export type GetClassificationData = {
     body?: never;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+    };
     path?: never;
     query?: {
         /**
@@ -3513,17 +3581,6 @@ export type GetClassificationData = {
 
 export type GetClassificationErrors = {
     /**
-     * ResponseWithDetail
-     *
-     * Unauthorized, perhaps the token was invalid or expired, or the user could not be found.
-     */
-    401: {
-        /**
-         * Detail
-         */
-        detail: string;
-    };
-    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -3537,7 +3594,7 @@ export type GetClassificationResponses = {
      *
      * Successful Response
      */
-    200: Array<ClassificationOutput>;
+    200: Array<ClassificationOutput> | Array<ClassificationOutputPublic>;
 };
 
 export type GetClassificationResponse = GetClassificationResponses[keyof GetClassificationResponses];
@@ -5944,8 +6001,8 @@ export type GetMeldingByMeldingIdAnswersResponses = {
 
 export type GetMeldingByMeldingIdAnswersResponse = GetMeldingByMeldingIdAnswersResponses[keyof GetMeldingByMeldingIdAnswersResponses];
 
-export type PostMeldingByMeldingIdAssetData = {
-    body: MeldingAssetInput;
+export type GetMeldingByMeldingIdAssetsData = {
+    body?: never;
     path: {
         /**
          * Melding Id
@@ -5954,18 +6011,11 @@ export type PostMeldingByMeldingIdAssetData = {
          */
         melding_id: number;
     };
-    query: {
-        /**
-         * Token
-         *
-         * The token of the melding.
-         */
-        token: string;
-    };
-    url: '/melding/{melding_id}/asset';
+    query?: never;
+    url: '/melding/{melding_id}/assets';
 };
 
-export type PostMeldingByMeldingIdAssetErrors = {
+export type GetMeldingByMeldingIdAssetsErrors = {
     /**
      * ResponseWithDetail
      *
@@ -5994,16 +6044,79 @@ export type PostMeldingByMeldingIdAssetErrors = {
     422: HttpValidationError;
 };
 
-export type PostMeldingByMeldingIdAssetError = PostMeldingByMeldingIdAssetErrors[keyof PostMeldingByMeldingIdAssetErrors];
+export type GetMeldingByMeldingIdAssetsError = GetMeldingByMeldingIdAssetsErrors[keyof GetMeldingByMeldingIdAssetsErrors];
 
-export type PostMeldingByMeldingIdAssetResponses = {
+export type GetMeldingByMeldingIdAssetsResponses = {
+    /**
+     * Response Melding Assets Melding  Melding Id  Assets Get
+     *
+     * Successful Response
+     */
+    200: Array<AssetOutput>;
+};
+
+export type GetMeldingByMeldingIdAssetsResponse = GetMeldingByMeldingIdAssetsResponses[keyof GetMeldingByMeldingIdAssetsResponses];
+
+export type PutMeldingByMeldingIdAssetsData = {
+    body: MeldingSetAssetsInput;
+    path: {
+        /**
+         * Melding Id
+         *
+         * The id of the melding.
+         */
+        melding_id: number;
+    };
+    query: {
+        /**
+         * Token
+         *
+         * The token of the melding.
+         */
+        token: string;
+    };
+    url: '/melding/{melding_id}/assets';
+};
+
+export type PutMeldingByMeldingIdAssetsErrors = {
+    /**
+     * ResponseWithDetail
+     *
+     * Unauthorized, perhaps the token was invalid or expired, or the user could not be found.
+     */
+    401: {
+        /**
+         * Detail
+         */
+        detail: string;
+    };
+    /**
+     * ResponseWithDetail
+     *
+     * Not Found
+     */
+    404: {
+        /**
+         * Detail
+         */
+        detail: string;
+    };
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMeldingByMeldingIdAssetsError = PutMeldingByMeldingIdAssetsErrors[keyof PutMeldingByMeldingIdAssetsErrors];
+
+export type PutMeldingByMeldingIdAssetsResponses = {
     /**
      * Successful Response
      */
     200: MeldingUpdateOutput;
 };
 
-export type PostMeldingByMeldingIdAssetResponse = PostMeldingByMeldingIdAssetResponses[keyof PostMeldingByMeldingIdAssetResponses];
+export type PutMeldingByMeldingIdAssetsResponse = PutMeldingByMeldingIdAssetsResponses[keyof PutMeldingByMeldingIdAssetsResponses];
 
 export type GetMeldingByMeldingIdAssetsMelderData = {
     body?: never;
@@ -6068,127 +6181,6 @@ export type GetMeldingByMeldingIdAssetsMelderResponses = {
 
 export type GetMeldingByMeldingIdAssetsMelderResponse = GetMeldingByMeldingIdAssetsMelderResponses[keyof GetMeldingByMeldingIdAssetsMelderResponses];
 
-export type GetMeldingByMeldingIdAssetsData = {
-    body?: never;
-    path: {
-        /**
-         * Melding Id
-         *
-         * The id of the melding.
-         */
-        melding_id: number;
-    };
-    query?: never;
-    url: '/melding/{melding_id}/assets';
-};
-
-export type GetMeldingByMeldingIdAssetsErrors = {
-    /**
-     * ResponseWithDetail
-     *
-     * Unauthorized, perhaps the token was invalid or expired, or the user could not be found.
-     */
-    401: {
-        /**
-         * Detail
-         */
-        detail: string;
-    };
-    /**
-     * ResponseWithDetail
-     *
-     * Not Found
-     */
-    404: {
-        /**
-         * Detail
-         */
-        detail: string;
-    };
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetMeldingByMeldingIdAssetsError = GetMeldingByMeldingIdAssetsErrors[keyof GetMeldingByMeldingIdAssetsErrors];
-
-export type GetMeldingByMeldingIdAssetsResponses = {
-    /**
-     * Response Melding Assets Melding  Melding Id  Assets Get
-     *
-     * Successful Response
-     */
-    200: Array<AssetOutput>;
-};
-
-export type GetMeldingByMeldingIdAssetsResponse = GetMeldingByMeldingIdAssetsResponses[keyof GetMeldingByMeldingIdAssetsResponses];
-
-export type DeleteMeldingByMeldingIdAssetByAssetIdData = {
-    body?: never;
-    path: {
-        /**
-         * Asset Id
-         *
-         * The id of the asset.
-         */
-        asset_id: number;
-        /**
-         * Melding Id
-         *
-         * The id of the melding.
-         */
-        melding_id: number;
-    };
-    query: {
-        /**
-         * Token
-         *
-         * The token of the melding.
-         */
-        token: string;
-    };
-    url: '/melding/{melding_id}/asset/{asset_id}';
-};
-
-export type DeleteMeldingByMeldingIdAssetByAssetIdErrors = {
-    /**
-     * ResponseWithDetail
-     *
-     * Unauthorized, perhaps the token was invalid or expired, or the user could not be found.
-     */
-    401: {
-        /**
-         * Detail
-         */
-        detail: string;
-    };
-    /**
-     * ResponseWithDetail
-     *
-     * Not Found
-     */
-    404: {
-        /**
-         * Detail
-         */
-        detail: string;
-    };
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type DeleteMeldingByMeldingIdAssetByAssetIdError = DeleteMeldingByMeldingIdAssetByAssetIdErrors[keyof DeleteMeldingByMeldingIdAssetByAssetIdErrors];
-
-export type DeleteMeldingByMeldingIdAssetByAssetIdResponses = {
-    /**
-     * Successful Response
-     */
-    200: unknown;
-};
-
 export type GetMeldingByMeldingIdNoteData = {
     body?: never;
     path: {
@@ -6245,7 +6237,7 @@ export type GetMeldingByMeldingIdNoteResponses = {
      *
      * Successful Response
      */
-    200: Array<NoteRetrieveOutput>;
+    200: Array<NoteOutput>;
 };
 
 export type GetMeldingByMeldingIdNoteResponse = GetMeldingByMeldingIdNoteResponses[keyof GetMeldingByMeldingIdNoteResponses];
@@ -6359,7 +6351,7 @@ export type GetMeldingByMeldingIdNoteByNoteIdResponses = {
     /**
      * Successful Response
      */
-    200: NoteRetrieveOutput;
+    200: NoteOutput;
 };
 
 export type GetMeldingByMeldingIdNoteByNoteIdResponse = GetMeldingByMeldingIdNoteByNoteIdResponses[keyof GetMeldingByMeldingIdNoteByNoteIdResponses];
@@ -6430,7 +6422,7 @@ export type PatchMeldingByMeldingIdNoteByNoteIdResponses = {
     /**
      * Successful Response
      */
-    200: NoteRetrieveOutput;
+    200: NoteOutput;
 };
 
 export type PatchMeldingByMeldingIdNoteByNoteIdResponse = PatchMeldingByMeldingIdNoteByNoteIdResponses[keyof PatchMeldingByMeldingIdNoteByNoteIdResponses];
@@ -7771,3 +7763,50 @@ export type PostLlmEvalRunResponses = {
 };
 
 export type PostLlmEvalRunResponse = PostLlmEvalRunResponses[keyof PostLlmEvalRunResponses];
+
+export type GetStatusHealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/status/health';
+};
+
+export type GetStatusHealthResponses = {
+    /**
+     * Response Health Status Health Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type GetStatusHealthResponse = GetStatusHealthResponses[keyof GetStatusHealthResponses];
+
+export type GetStatusReadyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/status/ready';
+};
+
+export type GetStatusReadyErrors = {
+    /**
+     * Database unavailable
+     */
+    503: unknown;
+};
+
+export type GetStatusReadyResponses = {
+    /**
+     * Response Ready Status Ready Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type GetStatusReadyResponse = GetStatusReadyResponses[keyof GetStatusReadyResponses];

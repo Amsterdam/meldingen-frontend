@@ -4,7 +4,7 @@ import { Paragraph } from '@amsterdam/design-system-react'
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
 import type { ErroredFileUpload, ExistingFile, FileUploadState } from '@meldingen/file-upload'
@@ -18,6 +18,7 @@ import { Alert, Column, FocusableAlert, Heading, ResponsiveSubmitButton } from '
 import type { FormState } from '~/types'
 
 import { useDocumentTitleOnError } from '../_utils'
+import { AttachmentListItem } from './_components/AttachmentListItem/AttachmentListItem'
 import { submitAttachmentsForm } from './actions'
 import { ApiErrorAlert, BackLink, InvalidFormAlert } from '~/app/_components'
 import { TOP_ANCHOR_ID } from '~/constants'
@@ -27,6 +28,8 @@ import styles from './Attachments.module.css'
 
 const MAX_SUCCESSFUL_UPLOADS = 3
 const MAX_UPLOAD_ATTEMPTS = 10
+
+export const MAX_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024
 
 export type Props = {
   files: ExistingFile[]
@@ -53,12 +56,24 @@ const deleteAttachment = async (meldingId: number, token: string, serverId: numb
   return { error }
 }
 
+// Returns false on the server and during hydration, and true as soon as React handles events.
+const useIsHydrated = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
+
 const initialState: Pick<FormState, 'apiError'> = {}
 
 const isErroredFileUpload = (upload: FileUploadState): upload is ErroredFileUpload => upload.status === 'error'
 
 export const Attachments = ({ files, formData, meldingId, token }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null)
+  const fileUploadId = useId()
+
+  // The upload and delete buttons do not work until React has started, so we disable them until then.
+  const isHydrated = useIsHydrated()
 
   const t = useTranslations('attachments')
   const tShared = useTranslations('shared')
@@ -71,10 +86,22 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
     existingFiles: files,
     idPrefix: t('file-upload.id-prefix'),
     inputRef,
+    maxFileSizeBytes: MAX_ATTACHMENT_SIZE_BYTES,
     maxSuccessfulUploads: MAX_SUCCESSFUL_UPLOADS,
     maxUploadAttempts: MAX_UPLOAD_ATTEMPTS,
     uploadUrl: `${clientEnv.NEXT_PUBLIC_BACKEND_BASE_URL}/melding/${meldingId}/attachment/melder?token=${encodeURIComponent(token)}`,
   })
+
+  const handleOnDelete = (id: string, name: string, xhr?: XMLHttpRequest, serverId?: number) => {
+    // Move focus to a surviving control before deletion removes the active button.
+    const uploadButton = document.getElementById(fileUploadId)
+
+    if (uploadButton instanceof HTMLButtonElement) {
+      uploadButton.focus()
+    }
+
+    handleDelete(id, name, xhr, serverId)
+  }
 
   const erroredFileUploads = fileUploads.filter(isErroredFileUpload)
   const erroredFileUploadIds = erroredFileUploads.map(({ id }) => id)
@@ -141,7 +168,7 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
           </Column>
 
           <div className={styles.needsJavaScript}>
-            <Paragraph aria-live="assertive" className="ams-mb-m">
+            <Paragraph aria-live="polite" className="ams-mb-m" role="status">
               {t('status', {
                 fileCount: fileUploads.filter((upload) => upload.status === 'success').length,
                 maxFiles: MAX_SUCCESSFUL_UPLOADS,
@@ -151,13 +178,14 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
             <FileUpload
               accept="image/jpeg,image/jpg,image/png,android/force-camera-workaround,image/webp"
               aria-describedby={getAriaDescribedBy('file-upload', description)}
-              aria-labelledby="file-upload-label file-upload"
+              aria-labelledby={`file-upload-label ${fileUploadId}`}
               button={{
                 text: t('file-upload.button'),
                 variant: 'secondary',
               }}
+              disabled={!isHydrated}
               dropAreaText={t('file-upload.drop-area')}
-              id="file-upload"
+              id={fileUploadId}
               multiple
               onChange={handleUpload}
               ref={inputRef}
@@ -166,7 +194,7 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
             {fileUploads.length > 0 && (
               <FileList>
                 {fileUploads.map(({ errorMessage, file, id, progress, serverId, status, xhr }) => (
-                  <FileList.Item
+                  <AttachmentListItem
                     deleteButtonId={id}
                     errorMessage={errorMessage ? t(errorMessage) : undefined}
                     file={file}
@@ -177,20 +205,23 @@ export const Attachments = ({ files, formData, meldingId, token }: Props) => {
                       progressFinishedLabel: t('file-upload.progress-finished'),
                       progressLoadingLabel: t('file-upload.progress-loading', { percentage: Math.round(progress) }),
                     }}
-                    onDelete={() => handleDelete(id, file.name, xhr, serverId)}
+                    meldingId={meldingId}
+                    onDelete={isHydrated ? () => handleOnDelete(id, file.name, xhr, serverId) : undefined}
+                    serverId={serverId}
                     status={status}
+                    token={token}
                   />
                 ))}
               </FileList>
             )}
 
-            <div aria-live="polite" className="ams-visually-hidden">
+            <div aria-live="polite" className="ams-visually-hidden" role="status">
               {deletedFileName ? t('delete-notification', { fileName: deletedFileName }) : ''}
             </div>
           </div>
 
-          <div className={styles.loadingContainer}>
-            <Alert className={styles.noJavaScriptAlert} heading={t('no-js-alert-title')} headingLevel={2}>
+          <div className={styles.noJavaScript}>
+            <Alert heading={t('no-js-alert-title')} headingLevel={2}>
               <Paragraph>{t('no-js-alert-description')}</Paragraph>
             </Alert>
           </div>

@@ -1,6 +1,4 @@
-import type { ComponentProps } from 'react'
-
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { formatDateString } from '@meldingen/utils'
@@ -25,13 +23,11 @@ vi.mock('next-intl/server', async () => ({
     vi.fn().mockImplementation((key, params) => (params ? `${key}: ${JSON.stringify(params)}` : key)),
 }))
 
-type DetailProps = ComponentProps<typeof Detail>
-
 describe('generateMetadata', () => {
   it('returns the correct metadata title', async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ meldingId: '123' }) })
 
-    expect(metadata).toEqual({ title: 'metadata.title: {"publicId":"ABC"}' })
+    expect(metadata).toEqual({ title: { absolute: 'metadata.title: {"publicId":"ABC"}' } })
   })
 
   it('returns a fallback title when public id is not available', async () => {
@@ -39,7 +35,7 @@ describe('generateMetadata', () => {
 
     const metadata = await generateMetadata({ params: Promise.resolve({ meldingId: '123' }) })
 
-    expect(metadata).toEqual({ title: 'metadata.title: {"publicId":""}' })
+    expect(metadata).toEqual({ title: { absolute: 'metadata.title-fallback' } })
   })
 })
 
@@ -48,12 +44,52 @@ describe('Page', () => {
     mockCookies({})
   })
 
-  it('throws when getMeldingByMeldingId returns an error', async () => {
-    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({}, { status: 500 })))
+  it('shows not found even when additional requests fail', async () => {
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({}, { status: 404 })),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ANSWERS, () => HttpResponse.json({}, { status: 500 })),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_NOTE, () => HttpResponse.json({}, { status: 500 })),
+    )
+
+    await expect(Page({ params: Promise.resolve({ meldingId: '123' }) })).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404',
+    )
+  })
+
+  it('starts answers and notes before the main report request finishes', async () => {
+    const reportResponse = Promise.withResolvers<void>()
+    const answersHandler = vi.fn(() => HttpResponse.json(additionalQuestions))
+    const notesHandler = vi.fn(() => HttpResponse.json([]))
+
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, async () => {
+        await reportResponse.promise
+
+        return HttpResponse.json(melding)
+      }),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ANSWERS, answersHandler),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_NOTE, notesHandler),
+    )
+
+    const pagePromise = Page({ params: Promise.resolve({ meldingId: '123' }) })
+
+    try {
+      await waitFor(() => {
+        expect(answersHandler).toHaveBeenCalled()
+        expect(notesHandler).toHaveBeenCalled()
+      })
+    } finally {
+      reportResponse.resolve()
+      await pagePromise
+    }
+  })
+
+  it.each([403, 500])('throws when fetching the melding returns %s', async (status) => {
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({}, { status })))
 
     const params = Promise.resolve({ meldingId: '123' })
 
-    await expect(Page({ params })).rejects.toThrow('Failed to fetch melding data.')
+    await expect(Page({ params })).rejects.toThrow('Failed to fetch melding.')
   })
 
   it('throws when getMeldingByMeldingIdAnswers returns an error', async () => {
@@ -66,18 +102,6 @@ describe('Page', () => {
     const params = Promise.resolve({ meldingId: '123' })
 
     await expect(Page({ params })).rejects.toThrow('Failed to fetch additional questions.')
-  })
-
-  it('throws an error when getMeldingByMeldingIdAttachments returns an error', async () => {
-    server.use(
-      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () =>
-        HttpResponse.json({ detail: 'Error message' }, { status: 500 }),
-      ),
-    )
-
-    const params = Promise.resolve({ meldingId: '123' })
-
-    await expect(Page({ params })).rejects.toThrow('Failed to fetch melding attachments.')
   })
 
   it('throws an error when getMeldingByMeldingIdAssets returns an error', async () => {
@@ -199,20 +223,11 @@ describe('Page', () => {
       },
     ]
 
-    const attachments = [
-      expect.objectContaining({
-        blob: expect.any(Blob),
-        id: 42,
-        originalFilename: 'IMG_0815.jpg',
-      }),
-    ] as DetailProps['attachments']
-
     expect(Detail).toHaveBeenCalledWith(
       {
         additionalQuestionsWithMeldingText: additionalQuestionsWithMeldingText,
         assets: [asset],
         assetsTerm: undefined,
-        attachments: attachments,
         contact: contact,
         location: location,
         meldingData: meldingData,

@@ -1,5 +1,8 @@
 # Error handling
 
+This page describes how errors are shown to users.
+For how errors are reported to our observability stack, see [the error reporting documentation](./error-reporting.md).
+
 ## Table of contents
 
 - [Melding form](#melding-form)
@@ -33,7 +36,6 @@ There are a few exceptions, which are detailed below.
 - Form validation is also done by the back end.
   If a user’s submission fails validation, we show an `InvalidFormAlert` with the field-level errors, following [the form validation documentation](./form-validation.md).
 - A page only ever shows one alert at a time: either `ApiErrorAlert` or `InvalidFormAlert`, never both.
-  Validation errors take precedence over API errors: we check for and return validation errors before falling back to a generic API error.
 - If session tokens are missing when executing an action, we redirect to `/cookie-storing`.
   From there, a user can start the form flow again.
   Directly redirecting to the first page would be too abrupt, hence the intermediate page.
@@ -59,8 +61,6 @@ It distinguishes between three types of errors:
 All three types of errors are displayed at the top of the page.  
 However, validation errors also include an in-page link that takes the user directly to the corresponding upload, where the same error message is shown again.
 
-We still only show 1 alert at a time. The precedence order here is validation errors, then generic errors, and finally API errors.
-
 ## Back office
 
 Most pages in the Back Office also follow a common error handling strategy.
@@ -72,17 +72,19 @@ There are a few exceptions, which are detailed below.
   This is a catch-all, so any error not specifically addressed will end up here.
   - An exception to this is the errors that happen when we retrieve answers that were given before on the `/melden` page.
     We consider these errors non-blocking, since you can still create a melding without prefilled answers.
-    All we do is log the errors.
+    All we do is report them with a `WARN` severity, following [the error reporting documentation](./error-reporting.md).
 - Session validity is enforced up front instead of being checked on each page.
   `next-auth` middleware (`src/proxy.ts`) requires a valid session for every route, and the API client config (`src/app/_api-client/proxy.ts`) redirects to `/api/auth/signin` if the access token is missing or its refresh has failed.
   This replaces the cookie-presence check the Melding form does, since Back office is an authenticated app rather than an anonymous one.
+- On the melding detail page and its subpages, a `404` response when fetching the melding or the note identified by the URL shows the `not-found` page.
+  Attachment subpages also handle a `404` from the melding's attachment list this way.
+  Other API errors still show the general error page; an empty list is not a missing resource.
 - When performing an action, an error may occur.
   This can be a server error, or a 4XX or 5XX response from the back end.
   In such cases, we display the current page with an `ApiErrorAlert` at the top of the `main` container, the same pattern the Melding form uses for action errors.
 - Form validation is also done by the back end.
   If a user’s submission fails validation, we show an `InvalidFormAlert` with the field-level errors, following [the form validation documentation](./form-validation.md).
 - A page only ever shows one alert at a time: either `ApiErrorAlert` or `InvalidFormAlert`, never both.
-  Validation errors take precedence over API errors: we check for and return validation errors before falling back to a generic API error.
 - When a user navigates to a path that does not exist, we show a `not-found` page.
 
 ### Exceptions
@@ -98,5 +100,3 @@ It distinguishes between three types of errors:
 
 All three types of errors are displayed at the top of the page.
 However, validation errors also include an in-page link that takes the user directly to the corresponding upload, where the same error message is shown again.
-
-We still only show 1 alert at a time. The precedence order here is validation errors, then generic errors, and finally API errors.

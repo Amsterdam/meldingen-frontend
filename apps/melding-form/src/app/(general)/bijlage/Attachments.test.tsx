@@ -4,10 +4,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { useActionState } from 'react'
+import { renderToString } from 'react-dom/server'
 
 import type { Props } from './Attachments'
 
-import { Attachments } from './Attachments'
+import { Attachments, MAX_ATTACHMENT_SIZE_BYTES } from './Attachments'
 import { textAreaComponent } from '~/mocks/data'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
@@ -34,6 +35,17 @@ global.URL.createObjectURL = vi.fn()
 global.URL.revokeObjectURL = vi.fn()
 
 const mockFile = new File(['dummy content'], 'example.png', { type: 'image/png' })
+const existingFile = {
+  blob: new Blob(['dummy content'], { type: 'image/png' }),
+  fileName: 'existing.png',
+  serverId: 1,
+}
+const duplicateFile = new File(['dummy content'], 'existing.png', { type: 'image/png' })
+
+const changeFileInputWithoutRestoringFocus = (fileInput: HTMLElement, files: File[]) => {
+  // userEvent.upload restores focus to the file input after the change handler, masking alert focus.
+  fireEvent.change(fileInput, { target: { files } })
+}
 
 describe('Attachments', () => {
   it('renders the component with the correct document title', () => {
@@ -104,11 +116,7 @@ describe('Attachments', () => {
 
     const fileInput = screen.getByLabelText('File input')
 
-    // Using fireEvent instead of userEvent.upload here, because userEvent simulates the browser
-    // restoring focus to the file input once the (simulated) file picker closes. That happens
-    // after our change handler runs, so it would overwrite the focus we set on the alert and mask
-    // the behaviour under test.
-    fireEvent.change(fileInput, { target: { files: [mockFile] } })
+    changeFileInputWithoutRestoringFocus(fileInput, [mockFile])
 
     const link = await screen.findByRole('link', { name: 'validation-errors.file-too-large' })
     const alert = container.querySelector('.ams-alert')
@@ -120,19 +128,31 @@ describe('Attachments', () => {
     expect(document.title).toBe(`document-title-error-count-prefix ${textAreaComponent.label} - organisation-name`)
   })
 
+  it('shows a validation error without uploading when the file is too large', async () => {
+    const uploadHandler = vi.fn(() => HttpResponse.json({ id: 42 }))
+
+    server.use(http.post(ENDPOINTS.POST_MELDING_BY_MELDING_ID_ATTACHMENT_MELDER, uploadHandler))
+
+    const user = userEvent.setup()
+
+    render(<Attachments {...defaultProps} />)
+
+    const largeFile = new File(['x'], 'large.png', { type: 'image/png' })
+
+    Object.defineProperty(largeFile, 'size', { value: MAX_ATTACHMENT_SIZE_BYTES + 1 })
+
+    await user.upload(screen.getByLabelText('File input'), [largeFile])
+
+    expect(await screen.findByRole('link', { name: 'validation-errors.file-too-large' })).toBeInTheDocument()
+    expect(uploadHandler).not.toHaveBeenCalled()
+  })
+
   it('refocuses the Invalid Form Alert when another upload fails with the same error', () => {
-    const { container } = render(
-      <Attachments
-        {...defaultProps}
-        files={[{ blob: new Blob(['dummy content'], { type: 'image/png' }), fileName: 'existing.png', serverId: 1 }]}
-      />,
-    )
+    const { container } = render(<Attachments {...defaultProps} files={[existingFile]} />)
 
     const fileInput = screen.getByLabelText('File input')
-    const duplicateFile = new File(['dummy content'], 'existing.png', { type: 'image/png' })
 
-    // Using fireEvent instead of userEvent.upload here, because userEvent restores focus to the file input
-    fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
+    changeFileInputWithoutRestoringFocus(fileInput, [duplicateFile])
 
     expect(container.querySelector('.ams-alert')).toHaveFocus()
 
@@ -140,24 +160,22 @@ describe('Attachments', () => {
 
     expect(fileInput).toHaveFocus()
 
-    fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
+    changeFileInputWithoutRestoringFocus(fileInput, [duplicateFile])
 
     expect(container.querySelector('.ams-alert')).toHaveFocus()
   })
 
   it('does not move focus to the Invalid Form Alert when a failed upload is deleted', () => {
-    const { container } = render(
-      <Attachments
-        {...defaultProps}
-        files={[{ blob: new Blob(['dummy content'], { type: 'image/png' }), fileName: 'existing.png', serverId: 1 }]}
-      />,
-    )
+    const { container } = render(<Attachments {...defaultProps} files={[existingFile]} />)
 
     const fileInput = screen.getByLabelText('File input')
-    const duplicateFile = new File(['dummy content'], 'existing.png', { type: 'image/png' })
+    const uploadButton = screen.getByRole('button', {
+      name: 'First question hint-text file-upload.buttonfile-upload.drop-area',
+    })
 
-    fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
-    fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
+    changeFileInputWithoutRestoringFocus(fileInput, [duplicateFile])
+
+    changeFileInputWithoutRestoringFocus(fileInput, [duplicateFile])
 
     fileInput.focus()
 
@@ -171,7 +189,7 @@ describe('Attachments', () => {
     expect(screen.getAllByRole('button', { name: 'file-upload.action-button-delete existing.png' })).toHaveLength(2)
     expect(alert).toBeInTheDocument()
     expect(alert).not.toHaveFocus()
-    expect(fileInput).toHaveFocus()
+    expect(uploadButton).toHaveFocus()
   })
 
   it('renders a generic error Alert, focuses it and updates the document title when there is a generic error', () => {
@@ -179,16 +197,11 @@ describe('Attachments', () => {
 
     const fileInput = screen.getByLabelText('File input')
 
-    const file = new File(['dummy content'], 'example.png', { type: 'image/png' })
     const file2 = new File(['dummy content two'], 'example2.png', { type: 'image/png' })
     const file3 = new File(['dummy content three'], 'example3.png', { type: 'image/png' })
     const file4 = new File(['dummy content four'], 'example4.png', { type: 'image/png' })
 
-    // Using fireEvent instead of userEvent.upload here, because userEvent simulates the browser
-    // restoring focus to the file input once the (simulated) file picker closes. That happens
-    // after our change handler runs, so it would overwrite the focus we set on the alert and mask
-    // the behaviour under test.
-    fireEvent.change(fileInput, { target: { files: [file, file2, file3, file4] } })
+    changeFileInputWithoutRestoringFocus(fileInput, [mockFile, file2, file3, file4])
 
     const alert = container.querySelector('.ams-alert')
 
@@ -198,19 +211,15 @@ describe('Attachments', () => {
     expect(document.title).toBe(`api-error-alert.heading - ${textAreaComponent.label} - organisation-name`)
   })
 
-  it('renders an empty aria-live region when no file is deleted', () => {
-    render(<Attachments {...defaultProps} />)
-
-    const liveRegion = document.querySelector('[aria-live="polite"]')
-
-    expect(liveRegion).toBeInTheDocument()
-    expect(liveRegion).toBeEmptyDOMElement()
-  })
-
-  it('renders an aria-live region with a notification when a file is deleted', async () => {
+  it('announces a deleted file in a live region that is already present before the deletion', async () => {
     const user = userEvent.setup()
 
-    render(<Attachments {...defaultProps} />)
+    const { container } = render(<Attachments {...defaultProps} />)
+
+    // Screen readers only reliably announce changes to live regions that already exist in the DOM
+    const liveRegionsBeforeDelete = Array.from(container.querySelectorAll('[aria-live]'))
+
+    expect(screen.queryByText('delete-notification')).not.toBeInTheDocument()
 
     const fileInput = screen.getByLabelText('File input')
 
@@ -222,9 +231,27 @@ describe('Attachments', () => {
 
     await user.click(deleteButton)
 
-    const liveRegion = await screen.findByText('delete-notification')
+    const notification = await screen.findByText('delete-notification')
 
-    expect(liveRegion).toBeInTheDocument()
+    expect(notification).toHaveAttribute('aria-live', 'polite')
+    expect(liveRegionsBeforeDelete).toContain(notification)
+  })
+
+  it('moves focus to the upload button when an existing file is deleted', async () => {
+    const user = userEvent.setup()
+
+    render(<Attachments {...defaultProps} files={[existingFile]} />)
+
+    const uploadButton = screen.getByRole('button', {
+      name: 'First question hint-text file-upload.buttonfile-upload.drop-area',
+    })
+    const deleteButton = screen.getByRole('button', {
+      name: `file-upload.action-button-delete ${existingFile.fileName}`,
+    })
+
+    await user.click(deleteButton)
+
+    expect(uploadButton).toHaveFocus()
   })
 
   it('cancels an in-progress upload and removes it from the file list with the cancel button', async () => {
@@ -320,5 +347,24 @@ describe('Attachments', () => {
 
     expect(alert).toHaveTextContent('errors.upload-in-progress.title')
     expect(alert).toHaveTextContent('errors.upload-in-progress.description')
+  })
+
+  it('disables the upload and delete buttons until React has hydrated the page', () => {
+    const attachments = <Attachments {...defaultProps} files={[existingFile]} />
+    const container = document.createElement('div')
+
+    document.body.appendChild(container)
+    container.innerHTML = renderToString(attachments)
+
+    const uploadButton = screen.getByRole('button', { name: /file-upload.button/ })
+    const deleteButton = screen.getByRole('button', { name: 'file-upload.action-button-delete existing.png' })
+
+    expect(uploadButton).toBeDisabled()
+    expect(deleteButton).toBeDisabled()
+
+    render(attachments, { container, hydrate: true })
+
+    expect(uploadButton).toBeEnabled()
+    expect(deleteButton).toBeEnabled()
   })
 })

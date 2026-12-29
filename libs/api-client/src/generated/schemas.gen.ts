@@ -827,6 +827,30 @@ export const AttachmentOutputSchema = {
                     type: 'null'
                 }
             ]
+        },
+        is_image: {
+            type: 'boolean',
+            title: 'Is Image'
+        },
+        thumbnail: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/ThumbnailObject'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        optimized: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/OptimizedMediaObject'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         }
     },
     type: 'object',
@@ -836,7 +860,10 @@ export const AttachmentOutputSchema = {
         'updated_at',
         'original_filename',
         'original_media_type',
-        'user'
+        'user',
+        'is_image',
+        'thumbnail',
+        'optimized'
     ],
     title: 'AttachmentOutput'
 } as const;
@@ -1018,6 +1045,17 @@ export const ClassificationOutputSchema = {
             type: 'string',
             title: 'Name'
         },
+        service_level_objective_text: {
+            type: 'string',
+            title: 'Service Level Objective Text'
+        },
+        service_level_objective_days: {
+            type: 'integer',
+            title: 'Service Level Objective Days'
+        },
+        service_level_objective_day_type: {
+            $ref: '#/components/schemas/DaysType'
+        },
         instructions: {
             anyOf: [
                 {
@@ -1050,6 +1088,38 @@ export const ClassificationOutputSchema = {
                 }
             ],
             title: 'Asset Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'created_at',
+        'updated_at',
+        'name',
+        'service_level_objective_text',
+        'service_level_objective_days',
+        'service_level_objective_day_type'
+    ],
+    title: 'ClassificationOutput'
+} as const;
+
+export const ClassificationOutputPublicSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        created_at: {
+            type: 'string',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            title: 'Updated At'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
         },
         service_level_objective_text: {
             type: 'string',
@@ -1073,7 +1143,7 @@ export const ClassificationOutputSchema = {
         'service_level_objective_days',
         'service_level_objective_day_type'
     ],
-    title: 'ClassificationOutput'
+    title: 'ClassificationOutputPublic'
 } as const;
 
 export const ClassificationUpdateInputSchema = {
@@ -5230,15 +5300,11 @@ export const MaxSchema = {
     title: 'Max'
 } as const;
 
-export const MeldingAssetInputSchema = {
+export const MeldingAssetInputV2Schema = {
     properties: {
         external_id: {
             type: 'string',
             title: 'External Id'
-        },
-        asset_type_id: {
-            type: 'integer',
-            title: 'Asset Type Id'
         },
         label: {
             type: 'string',
@@ -5252,11 +5318,10 @@ export const MeldingAssetInputSchema = {
     type: 'object',
     required: [
         'external_id',
-        'asset_type_id',
         'label',
         'subtype'
     ],
-    title: 'MeldingAssetInput'
+    title: 'MeldingAssetInputV2'
 } as const;
 
 export const MeldingContactInputSchema = {
@@ -5711,6 +5776,28 @@ export const MeldingServiceLevelObjectiveOutputSchema = {
         'days_passed'
     ],
     title: 'MeldingServiceLevelObjectiveOutput'
+} as const;
+
+export const MeldingSetAssetsInputSchema = {
+    properties: {
+        assets: {
+            items: {
+                $ref: '#/components/schemas/MeldingAssetInputV2'
+            },
+            type: 'array',
+            title: 'Assets'
+        },
+        asset_type_id: {
+            type: 'integer',
+            title: 'Asset Type Id'
+        }
+    },
+    type: 'object',
+    required: [
+        'assets',
+        'asset_type_id'
+    ],
+    title: 'MeldingSetAssetsInput'
 } as const;
 
 export const MeldingUpdateInputSchema = {
@@ -6844,6 +6931,17 @@ export const NoteInputSchema = {
             type: 'string',
             minLength: 1,
             title: 'Text'
+        },
+        parent_note_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parent Note Id'
         }
     },
     type: 'object',
@@ -6854,56 +6952,6 @@ export const NoteInputSchema = {
 } as const;
 
 export const NoteOutputSchema = {
-    properties: {
-        id: {
-            type: 'integer',
-            title: 'Id'
-        },
-        created_at: {
-            type: 'string',
-            title: 'Created At'
-        },
-        updated_at: {
-            type: 'string',
-            title: 'Updated At'
-        },
-        text: {
-            type: 'string',
-            title: 'Text'
-        },
-        melding_id: {
-            type: 'integer',
-            title: 'Melding Id'
-        },
-        user_id: {
-            type: 'integer',
-            title: 'User Id'
-        },
-        classification_id: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Classification Id'
-        }
-    },
-    type: 'object',
-    required: [
-        'id',
-        'created_at',
-        'updated_at',
-        'text',
-        'melding_id',
-        'user_id'
-    ],
-    title: 'NoteOutput'
-} as const;
-
-export const NoteRetrieveOutputSchema = {
     properties: {
         id: {
             type: 'integer',
@@ -6938,6 +6986,40 @@ export const NoteRetrieveOutputSchema = {
                 }
             ],
             title: 'Classification Id'
+        },
+        parent_note_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parent Note Id'
+        },
+        parent_note_text_snapshot: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parent Note Text Snapshot'
+        },
+        parent_updated_at_snapshot: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Parent Updated At Snapshot'
         }
     },
     type: 'object',
@@ -6949,7 +7031,7 @@ export const NoteRetrieveOutputSchema = {
         'melding_id',
         'user'
     ],
-    title: 'NoteRetrieveOutput'
+    title: 'NoteOutput'
 } as const;
 
 export const NoteUpdateInputSchema = {
@@ -6964,6 +7046,27 @@ export const NoteUpdateInputSchema = {
         'text'
     ],
     title: 'NoteUpdateInput'
+} as const;
+
+export const OptimizedMediaObjectSchema = {
+    properties: {
+        filename: {
+            type: 'string',
+            title: 'Filename'
+        },
+        media_type: {
+            type: 'string',
+            const: 'image/webp',
+            title: 'Media Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'filename',
+        'media_type'
+    ],
+    title: 'OptimizedMediaObject',
+    description: 'Represents an optimized media file with its path and media type.\nExtendable to other media types if needed.'
 } as const;
 
 export const Or_InputSchema = {
@@ -9127,6 +9230,27 @@ export const TextAnswerQuestionOutputSchema = {
         'question'
     ],
     title: 'TextAnswerQuestionOutput'
+} as const;
+
+export const ThumbnailObjectSchema = {
+    properties: {
+        filename: {
+            type: 'string',
+            title: 'Filename'
+        },
+        media_type: {
+            type: 'string',
+            const: 'image/webp',
+            title: 'Media Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'filename',
+        'media_type'
+    ],
+    title: 'ThumbnailObject',
+    description: 'Represents a thumbnail image with its path and media type.'
 } as const;
 
 export const TimeAnswerInputSchema = {

@@ -68,6 +68,15 @@ Run all tests:
 npm run test
 ```
 
+Run the separate Playwright end-to-end tests:
+
+```sh
+pnpm --filter e2e exec playwright install chromium firefox webkit
+pnpm test:e2e
+```
+
+See [End-to-end tests](./code-conventions/testing.md#end-to-end-tests) for details.
+
 Check for linting, formatting, and type errors:
 
 ```sh
@@ -106,12 +115,27 @@ docker compose up -d
 
 The apps are available on the same ports as in local development (see table above).
 
+Compose loads each app's `.env` file and overrides only server-side backend and
+Keycloak URLs with Docker service hostnames (`meldingen` and `keycloak`).
+Keep localhost URLs in the app environment files for native development;
+browser-facing URLs remain unchanged in Docker.
+
+After changing Compose environment settings, recreate the affected containers:
+
+```sh
+docker compose up -d --no-deps melding-form back-office
+```
+
+Client variables are embedded at build time, so changing `NEXT_PUBLIC_*` values
+used by the browser also requires rebuilding the images.
+
 ## Repository layout
 
 This repository is a monorepo.
 
 - Applications live in `/apps`
 - Shared frontend packages live in `/libs`
+- Playwright end-to-end tests live in `/e2e`
 
 This structure treats large internal modules like external packages, which enforces cleaner boundaries and a more deliberate public interface.
 
@@ -130,6 +154,8 @@ We use linters for JavaScript / TypeScript, Markdown, JSON and style files.
 For JavaScript / TypeScript, Markdown and JSON files we use ESLint and the TypeScript compiler itself.
 For style files we use Stylelint.
 We use Prettier for code formatting of all these files.
+
+Baseline checks browser API availability. For TypeScript files, ESLint uses the nearest `tsconfig.json` to provide type information, including for instance-method checks.
 
 These linters and formatters run:
 

@@ -18,6 +18,7 @@ const getPreviousPagePath = ({ lastPanelPath, meldingId, source, token }: Args) 
 
   if (source === 'back-office') {
     const params = new URLSearchParams({ id: meldingId, token })
+
     return `${clientEnv.NEXT_PUBLIC_BACK_OFFICE_BASE_URL}/melden?${params}`
   }
 

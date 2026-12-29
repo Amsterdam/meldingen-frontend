@@ -3,7 +3,7 @@
 import { Button, Grid, Heading } from '@amsterdam/design-system-react'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect, useState, useTransition } from 'react'
+import { useActionState, useState, useTransition } from 'react'
 
 import type {
   ClassificationOutput,
@@ -99,20 +99,10 @@ export const MeldingForm = ({
 
   const [prefetchedMelding, setPrefetchedMelding] = useState<MeldingData | null>(existingMelding ?? null)
 
-  // Update document title when there are validation errors or an API error
-  const documentTitle = useDocumentTitleOnError({
-    baseDocumentTitle: t('metadata.title'),
+  useDocumentTitleOnError({
     hasApiError: Boolean(apiError),
     validationErrorCount: validationErrors?.length ?? undefined,
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   const {
     classificationQueryDefaultValue,
@@ -137,7 +127,7 @@ export const MeldingForm = ({
       gapVertical="large"
       paddingVertical="x-large"
     >
-      <title>{documentTitle}</title>
+      <title>{t('metadata.title')}</title>
       <Grid.Cell span={{ narrow: 4, medium: 6, wide: 6 }} start={{ narrow: 1, medium: 2, wide: 2 }}>
         {Boolean(apiError) && <ApiErrorAlert focusKey={!isPending} />}
         {validationErrors && <InvalidFormAlert errors={validationErrors} focusKey={!isPending} />}

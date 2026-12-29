@@ -1,7 +1,7 @@
 #################################################
 ##                   BASE                       #
 #################################################
-FROM node:24-alpine AS base
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -12,32 +12,47 @@ WORKDIR /app
 #################################################
 ##                   BUILD                      #
 #################################################
-FROM base AS build
+FROM base AS dependencies
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
-RUN pnpm build
+
+# BuildKit only builds the stages required by the selected target.
+FROM dependencies AS build_admin
+RUN pnpm build:admin
+
+FROM dependencies AS build_melding_form
+RUN pnpm build:mf
+
+FROM dependencies AS build_back_office
+RUN pnpm build:bo
 
 
 ################################################
 #                   ADMIN                      #
 ################################################
-FROM nginx:stable-alpine AS admin_meldingen
+FROM nginx:1.30.9-alpine-otel@sha256:9f3fd297efb9e047fc24fbef40628e1e525e9e6a22fffcb769111e3f3032c99e AS admin_meldingen
+
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+ENV OTEL_SERVICE_NAME=meldingen-frontend-admin
+ENV NGINX_ENVSUBST_FILTER="^(OTEL_EXPORTER_OTLP_ENDPOINT|OTEL_SERVICE_NAME)$"
 
 WORKDIR /usr/share/nginx/html
 
 RUN set -eux; \
+    sed -i "1i load_module modules/ngx_otel_module.so;" /etc/nginx/nginx.conf; \
+    chown -R nginx:nginx /etc/nginx/conf.d; \
     rm -rf ./*; \
     mkdir -p /var/cache/nginx; \
     chown -R nginx:nginx /var/cache/nginx; \
     touch /var/run/nginx.pid; \
     chown -R nginx:nginx /var/run/nginx.pid
 
-COPY --from=build /app/apps/admin/dist ./
-COPY ./default.conf /etc/nginx/conf.d/default.conf
+COPY --from=build_admin /app/apps/admin/dist ./
+COPY ./default.conf /etc/nginx/templates/default.conf.template
 
 USER nginx
 
-CMD exec nginx -g 'daemon off;'
+CMD ["nginx", "-g", "daemon off;"]
 EXPOSE 3001
 
 
@@ -54,11 +69,11 @@ WORKDIR /app
 ARG NEXT_INTERNAL_BACKEND_BASE_URL
 ARG NEXT_PUBLIC_BACKEND_BASE_URL
 ARG NEXT_PUBLIC_BACK_OFFICE_BASE_URL
-ARG NEXT_PUBLIC_MELDING_FORM_BASE_URL
+ARG MELDING_FORM_BASE_URL
 ENV NEXT_INTERNAL_BACKEND_BASE_URL=$NEXT_INTERNAL_BACKEND_BASE_URL
 ENV NEXT_PUBLIC_BACKEND_BASE_URL=$NEXT_PUBLIC_BACKEND_BASE_URL
 ENV NEXT_PUBLIC_BACK_OFFICE_BASE_URL=$NEXT_PUBLIC_BACK_OFFICE_BASE_URL
-ENV NEXT_PUBLIC_MELDING_FORM_BASE_URL=$NEXT_PUBLIC_MELDING_FORM_BASE_URL
+ENV MELDING_FORM_BASE_URL=$MELDING_FORM_BASE_URL
 
 ENV NODE_ENV=production
 # Uncomment the following line in case you want to disable telemetry during runtime.
@@ -67,12 +82,12 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=build /app/apps/melding-form/public ./apps/melding-form/public
+COPY --from=build_melding_form /app/apps/melding-form/public ./apps/melding-form/public
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=build --chown=nextjs:nodejs /app/apps/melding-form/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/apps/melding-form/.next/static ./apps/melding-form/.next/static
+COPY --from=build_melding_form --chown=nextjs:nodejs /app/apps/melding-form/.next/standalone ./
+COPY --from=build_melding_form --chown=nextjs:nodejs /app/apps/melding-form/.next/static ./apps/melding-form/.next/static
 
 USER nextjs
 
@@ -98,10 +113,10 @@ WORKDIR /app
 # Set runtime environment variables
 ARG NEXT_INTERNAL_BACKEND_BASE_URL
 ARG NEXT_PUBLIC_BACKEND_BASE_URL
-ARG NEXT_PUBLIC_MELDING_FORM_BASE_URL
+ARG MELDING_FORM_BASE_URL
 ENV NEXT_INTERNAL_BACKEND_BASE_URL=$NEXT_INTERNAL_BACKEND_BASE_URL
 ENV NEXT_PUBLIC_BACKEND_BASE_URL=$NEXT_PUBLIC_BACKEND_BASE_URL
-ENV NEXT_PUBLIC_MELDING_FORM_BASE_URL=$NEXT_PUBLIC_MELDING_FORM_BASE_URL
+ENV MELDING_FORM_BASE_URL=$MELDING_FORM_BASE_URL
 
 ENV NODE_ENV=production
 # Uncomment the following line in case you want to disable telemetry during runtime.
@@ -110,12 +125,12 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=build /app/apps/back-office/public ./apps/back-office/public
+COPY --from=build_back_office /app/apps/back-office/public ./apps/back-office/public
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=build --chown=nextjs:nodejs /app/apps/back-office/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/apps/back-office/.next/static ./apps/back-office/.next/static
+COPY --from=build_back_office --chown=nextjs:nodejs /app/apps/back-office/.next/standalone ./
+COPY --from=build_back_office --chown=nextjs:nodejs /app/apps/back-office/.next/static ./apps/back-office/.next/static
 
 USER nextjs
 

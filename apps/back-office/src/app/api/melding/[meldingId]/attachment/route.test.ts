@@ -8,6 +8,10 @@ import { POST } from './route'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 
+const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }))
+
+vi.mock('~/app/_utils/errorReporting/report', () => ({ reportError }))
+
 const PUBLIC_HOST = 'backoffice.example.nl'
 const SAME_ORIGIN_HEADERS = { host: PUBLIC_HOST, origin: `https://${PUBLIC_HOST}` }
 // What request.nextUrl.origin resolves to inside the Docker container, behind the reverse proxy.
@@ -221,20 +225,19 @@ describe('POST /api/melding/[meldingId]/attachment', () => {
   })
 
   describe('backend failure', () => {
-    it('returns 502 and logs the error when the backend is unreachable', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+    it('returns 502 and reports the error when the backend is unreachable', async () => {
       server.use(http.post(ENDPOINTS.POST_MELDING_BY_MELDING_ID_ATTACHMENT, () => HttpResponse.error()))
 
       const response = await postAttachment()
 
       expect(response.status).toBe(502)
       expect(await response.json()).toEqual({ detail: 'Upload failed' })
-      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.any(TypeError))
+      expect(reportError).toHaveBeenCalledWith(expect.any(TypeError), {
+        message: 'Failed to forward attachment upload to the backend',
+      })
     })
 
-    it('returns 502 without calling the backend or logging when the request is already aborted', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    it('returns 502 without calling the backend or reporting when the request is already aborted', async () => {
       const backendHandler = vi.fn(() => HttpResponse.json({ id: 42 }))
       const abortController = new AbortController()
 
@@ -245,11 +248,10 @@ describe('POST /api/melding/[meldingId]/attachment', () => {
 
       expect(response.status).toBe(502)
       expect(backendHandler).not.toHaveBeenCalled()
-      expect(consoleErrorSpy).not.toHaveBeenCalled()
+      expect(reportError).not.toHaveBeenCalled()
     })
 
-    it('returns 502 without logging when the browser cancels mid-upload', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    it('returns 502 without reporting when the browser cancels mid-upload', async () => {
       const abortController = new AbortController()
 
       server.use(
@@ -264,7 +266,7 @@ describe('POST /api/melding/[meldingId]/attachment', () => {
       const response = await postAttachment({ signal: abortController.signal })
 
       expect(response.status).toBe(502)
-      expect(consoleErrorSpy).not.toHaveBeenCalled()
+      expect(reportError).not.toHaveBeenCalled()
     })
   })
 })

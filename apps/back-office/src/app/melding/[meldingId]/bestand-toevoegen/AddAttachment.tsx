@@ -16,6 +16,7 @@ import { PageWrapper } from '../_components/PageWrapper'
 import { deleteAttachmentAction } from './actions'
 import { AttachmentsList } from './AttachmentsList'
 import { InvalidFormAlert } from '~/app/_components'
+import { useDocumentTitleOnError } from '~/app/_utils/useDocumentTitleOnError'
 import { clientEnv } from '~/env/client'
 
 import styles from './AddAttachment.module.css'
@@ -32,12 +33,6 @@ export const MAX_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024
 
 const deleteAttachment = async (serverId: number) => {
   const { error } = await deleteAttachmentAction(serverId)
-
-  if (error) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(error)
-  }
 
   return { error }
 }
@@ -74,6 +69,13 @@ export const AddAttachment = ({ attachments, meldingId }: Props) => {
 
     if (!shouldDelete) return
 
+    // Move focus to a surviving control before deletion removes the active button.
+    const uploadButton = document.getElementById(fileUploadId)
+
+    if (uploadButton instanceof HTMLButtonElement) {
+      uploadButton.focus()
+    }
+
     handleDelete(id, fileName, xhr, serverId)
   }
 
@@ -90,6 +92,12 @@ export const AddAttachment = ({ attachments, meldingId }: Props) => {
     message: t(errorMessage),
   }))
 
+  useDocumentTitleOnError({
+    apiErrorMessage: genericError ? t(genericError.title, genericError.options) : undefined,
+    hasApiError: Boolean(genericError),
+    validationErrorCount: validationErrors.length,
+  })
+
   const hasAttachments = fileUploads.length > 0
   const successfulUploadsCount = fileUploads.filter(({ status }) => status === 'success').length
 
@@ -97,6 +105,11 @@ export const AddAttachment = ({ attachments, meldingId }: Props) => {
 
   return (
     <PageWrapper backLink={{ href: meldingDetailLink, label: t('back-link') }}>
+      <InvalidFormAlert
+        errors={validationErrors}
+        focusKey={invalidFormAlertFocusKey}
+        heading={t('validation-errors.alert-title', { count: validationErrors.length })}
+      />
       {genericError && (
         <FocusableAlert
           className={clsx(styles.genericErrorAlert, 'ams-mb-m')}
@@ -107,28 +120,24 @@ export const AddAttachment = ({ attachments, meldingId }: Props) => {
           {genericError.description && <Paragraph>{t(genericError.description)}</Paragraph>}
         </FocusableAlert>
       )}
-      <InvalidFormAlert
-        errors={validationErrors}
-        focusKey={invalidFormAlertFocusKey}
-        heading={t('validation-errors.alert-title', { count: validationErrors.length })}
-      />
       <Heading className="ams-mb-l" level={1}>
         {t('title')}
       </Heading>
+
       <Column className={clsx(styles.contentWrapper, 'ams-mb-m')}>
         <Column gap="small">
           <Heading id="file-upload-label" level={2} size="level-4">
             {t('upload.title')}
           </Heading>
           <Paragraph id="file-upload-description">{t('upload.description')}</Paragraph>
-          <Paragraph>
+          <Paragraph aria-live="polite" role="status">
             {t('upload.count', { currentCount: successfulUploadsCount, maxCount: MAX_SUCCESSFUL_UPLOADS })}
           </Paragraph>
         </Column>
 
         <FileUpload
           accept="image/jpeg,image/jpg,image/png,android/force-camera-workaround,image/webp,.pdf"
-          aria-describedby={getAriaDescribedBy(fileUploadId, t('upload.description'))}
+          aria-describedby={getAriaDescribedBy('file-upload', t('upload.description'))}
           aria-labelledby={`file-upload-label ${fileUploadId}`}
           button={{
             text: t('file-upload.select-file-button'),
@@ -139,15 +148,12 @@ export const AddAttachment = ({ attachments, meldingId }: Props) => {
           onChange={handleUpload}
           ref={fileUploadRef}
         />
-        {hasAttachments && (
-          <>
-            <AttachmentsList files={fileUploads} handleDelete={handleOnDelete} />
 
-            <div aria-live="polite" className="ams-visually-hidden">
-              {deletedFileName ? t('delete-notification', { fileName: deletedFileName }) : ''}
-            </div>
-          </>
-        )}
+        {hasAttachments && <AttachmentsList files={fileUploads} handleDelete={handleOnDelete} />}
+
+        <div aria-live="polite" className="ams-visually-hidden" role="status">
+          {deletedFileName ? t('delete-notification', { fileName: deletedFileName }) : ''}
+        </div>
       </Column>
       <Link href={meldingDetailLink}>{hasAttachments ? t('back-link') : t('cancel-link')}</Link>
     </PageWrapper>

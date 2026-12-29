@@ -4,6 +4,8 @@ import type { JWT } from 'next-auth/jwt'
 import AzureAD from 'next-auth/providers/azure-ad'
 import KeycloakProvider from 'next-auth/providers/keycloak'
 
+import { reportError } from '~/app/_utils/errorReporting/report'
+
 const isEntraAuthEnabled =
   Boolean(process.env.ENTRA_CLIENT_ID) &&
   Boolean(process.env.ENTRA_CLIENT_SECRET) &&
@@ -17,6 +19,12 @@ const isEntraAuthEnabled =
  * https://gemeente-amsterdam.atlassian.net/browse/SIG-6986
  **/
 const shouldUseRefreshToken = !isEntraAuthEnabled
+
+const getDefaultRedirectUrl = (baseUrl: string) => {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/^\/+|\/+$/g, '')
+
+  return `${baseUrl}${basePath ? `/${basePath}` : ''}`
+}
 
 const envVars = {
   clientId: isEntraAuthEnabled ? process.env.ENTRA_CLIENT_ID : process.env.KEYCLOAK_CLIENT_ID,
@@ -49,21 +57,23 @@ const refreshAccessToken = async (token: JWT) => {
       method: 'POST',
     })
 
-    const refreshedTokens = await response.json()
+    // Throw a new error instead of the response body, which can contain token details
+    if (!response.ok) throw new Error(`Token refresh failed with status ${response.status}`)
 
-    if (!response.ok) {
-      throw refreshedTokens
-    }
+    const refreshedTokens = await response.json()
 
     return {
       ...token,
       accessToken: refreshedTokens.access_token,
       accessTokenExpiresAt: Date.now() + refreshedTokens.expires_in * 1000,
+      error: undefined,
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken, // Fall back to old refresh token
       refreshTokenExpiresAt:
         refreshedTokens.refresh_expires_in && Date.now() + refreshedTokens.refresh_expires_in * 1000,
     }
-  } catch {
+  } catch (error) {
+    reportError(error, { message: 'Failed to refresh access token' })
+
     return {
       ...token,
       error: 'RefreshAccessTokenError',
@@ -116,6 +126,7 @@ export const authOptions: AuthOptions = {
           accessToken: account.access_token,
           // Access token expiry date in milliseconds
           accessTokenExpiresAt: account.expires_at && account.expires_at * 1000,
+          error: undefined,
           refreshToken: shouldUseRefreshToken ? account.refresh_token : undefined,
           // Refresh token expiry date in milliseconds
           refreshTokenExpiresAt: account.refresh_expires_in && Date.now() + account.refresh_expires_in * 1000,
@@ -137,11 +148,13 @@ export const authOptions: AuthOptions = {
       return { ...token, error: 'AccessTokenExpired' }
     },
     redirect: async ({ baseUrl, url }) => {
+      if (url === '/' || url === baseUrl || url === `${baseUrl}/`) return getDefaultRedirectUrl(baseUrl)
+
       // Use callback url
       if (url.startsWith('/')) return `${baseUrl}${url}`
       else if (new URL(url).origin === baseUrl) return url
 
-      return baseUrl
+      return getDefaultRedirectUrl(baseUrl)
     },
     session: async ({ session, token }) => {
       // Send properties to the client, like an access_token and user id from a provider.

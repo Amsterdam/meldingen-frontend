@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react'
 
 import { clsx } from 'clsx'
-import { Children, isValidElement } from 'react'
+import { Children, isValidElement, memo } from 'react'
 import ReactMarkdown from 'react-markdown'
 
 import { Heading, Link, OrderedList, Paragraph, UnorderedList } from '@meldingen/ui'
@@ -67,25 +67,27 @@ const richTextAllowedElements = ['a', 'br', 'em', 'h2', 'h3', 'h4', 'li', 'ol', 
 // For this reason, we only allow paragraphs.
 const descriptionAllowedElements = ['p']
 
-export const MarkdownToHtml = ({
-  children,
-  className,
-  id,
-  type = 'rich-text',
-}: {
-  children: string
-  className?: string
-  id?: string
-  type?: 'description' | 'rich-text'
-}) => (
-  <div className={clsx(styles.container, className)} id={id}>
-    <ReactMarkdown
-      allowedElements={type === 'description' ? descriptionAllowedElements : richTextAllowedElements}
-      components={type === 'description' ? descriptionMarkdownToHtmlMap : richTextMarkdownToHtmlMap}
-      skipHtml
-      urlTransform={(url) => url} // Force ReactMarkdown to pass urls as-is
-    >
-      {children}
-    </ReactMarkdown>
-  </div>
+export const MarkdownToHtml = memo(
+  ({
+    children,
+    className,
+    id,
+    type = 'rich-text',
+  }: {
+    children: string
+    className?: string
+    id?: string
+    type?: 'description' | 'rich-text'
+  }) => (
+    <div className={clsx(styles.container, className)} id={id}>
+      <ReactMarkdown
+        allowedElements={type === 'description' ? descriptionAllowedElements : richTextAllowedElements}
+        components={type === 'description' ? descriptionMarkdownToHtmlMap : richTextMarkdownToHtmlMap}
+        skipHtml
+        urlTransform={(url) => url} // Force ReactMarkdown to pass urls as-is
+      >
+        {children}
+      </ReactMarkdown>
+    </div>
+  ),
 )

@@ -5,7 +5,7 @@ import type { MeldingAttachment } from '../types'
 
 import { getAttachmentsData } from '../_utils/server'
 import { AddAttachment } from './AddAttachment'
-import Page, { generateMetadata } from './page'
+import Page from './page'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 
@@ -13,34 +13,27 @@ vi.mock('./AddAttachment', () => ({
   AddAttachment: vi.fn(() => <div>AddAttachment Component</div>),
 }))
 
-vi.mock('../_utils/server', () => ({
-  getAttachmentsData: vi.fn(),
-}))
-
-vi.mock('next-intl/server', async () => ({
-  getTranslations: () =>
-    vi.fn().mockImplementation((key, params) => (params ? `${key}: ${JSON.stringify(params)}` : key)),
-}))
+vi.mock('../_utils/server', { spy: true })
 
 const attachments: MeldingAttachment[] = []
 
-describe('generateMetadata', () => {
-  it('returns the correct metadata title', async () => {
-    const metadata = await generateMetadata({ params: Promise.resolve({ meldingId: '123' }) })
-
-    expect(metadata).toEqual({ title: 'metadata.title: {"publicId":"ABC"}' })
-  })
-
-  it('returns a fallback title when public id is not available', async () => {
-    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({ data: { public_id: null } })))
-
-    const metadata = await generateMetadata({ params: Promise.resolve({ meldingId: '123' }) })
-
-    expect(metadata).toEqual({ title: 'metadata.title: {"publicId":""}' })
-  })
-})
-
 describe('Page', () => {
+  it('shows not found when the melding does not exist', async () => {
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () => HttpResponse.json({}, { status: 404 })))
+
+    await expect(Page({ params: Promise.resolve({ meldingId: '123' }) })).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404',
+    )
+  })
+
+  it.each([403, 500])('throws an error when fetching melding attachments returns %s', async (status) => {
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () => HttpResponse.json({}, { status })))
+
+    await expect(Page({ params: Promise.resolve({ meldingId: '123' }) })).rejects.toThrow(
+      'Failed to fetch melding attachments.',
+    )
+  })
+
   it('calls getAttachmentsData with the melding id', async () => {
     vi.mocked(getAttachmentsData).mockResolvedValueOnce(attachments)
 

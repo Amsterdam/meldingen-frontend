@@ -9,7 +9,7 @@ import Page from './page'
 import { melding, textAreaComponent } from '~/mocks/data'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
-import { mockIdAndTokenCookies } from '~/mocks/utils'
+import { mockCookies, mockIdAndTokenCookies } from '~/mocks/utils'
 
 vi.mock('next/headers', () => ({
   cookies: vi.fn().mockReturnValue({
@@ -24,11 +24,16 @@ let capturedAction: ((prevState: unknown, formData: FormData) => void) | null = 
 vi.mock('./Home', () => ({
   Home: vi.fn((props: { action: () => void }) => {
     capturedAction = props.action
+
     return <div>Home Component</div>
   }),
 }))
 
 describe('Page', () => {
+  beforeEach(() => {
+    mockCookies({})
+  })
+
   it('renders the Home component with form components', async () => {
     const PageComponent = await Page()
 
@@ -74,6 +79,7 @@ describe('Page', () => {
         },
       ],
     }
+
     server.use(
       http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json(primaryFormWithCustomErrorMessage)),
     )
@@ -114,6 +120,8 @@ describe('Page', () => {
   })
 
   it('logs an error to the console when melding data cannot be fetched', async () => {
+    mockIdAndTokenCookies()
+
     server.use(
       http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_MELDER, () => HttpResponse.json('Test error', { status: 500 })),
     )
@@ -131,7 +139,7 @@ describe('Page', () => {
   it('throws an error if list of static forms cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch static forms.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static forms.')
   })
 
   it('throws an error if list of static forms does not contain a form with type "primary"', async () => {
@@ -146,12 +154,48 @@ describe('Page', () => {
       ),
     )
 
-    await expect(Page()).rejects.toThrowError('Primary form id not found.')
+    await expect(Page()).rejects.toThrow('Primary form id not found.')
   })
 
   it('throws an error if primary form data cannot be fetched', async () => {
     server.use(http.get(ENDPOINTS.GET_STATIC_FORM_BY_STATIC_FORM_ID, () => HttpResponse.json(null, { status: 500 })))
 
-    await expect(Page()).rejects.toThrowError('Failed to fetch primary form data.')
+    await expect(Page()).rejects.toThrow('Failed to fetch static form data.')
+  })
+
+  it('does not fetch an existing report without both cookies', async () => {
+    mockCookies({ meldingen_id: '123' })
+    const getReport = vi.fn(() => HttpResponse.json(melding))
+
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_MELDER, getReport))
+
+    await Page()
+
+    expect(getReport).not.toHaveBeenCalled()
+  })
+
+  it('fetches the existing report without waiting for the form list', async () => {
+    mockIdAndTokenCookies()
+    const reportRequested = Promise.withResolvers<void>()
+
+    server.use(
+      http.get(ENDPOINTS.GET_STATIC_FORM, async () => {
+        await reportRequested.promise
+
+        return HttpResponse.json([{ id: 1, type: 'primary' }])
+      }),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_MELDER, () => {
+        reportRequested.resolve()
+
+        return HttpResponse.json(melding)
+      }),
+    )
+
+    render(await Page())
+
+    expect(Home).toHaveBeenCalledWith(
+      { action: expect.any(Function), formComponents: [{ ...textAreaComponent, defaultValue: melding.text }] },
+      undefined,
+    )
   })
 })

@@ -1,8 +1,34 @@
 import { render, screen } from '@testing-library/react'
+import ReactMarkdown from 'react-markdown'
 
 import { MarkdownToHtml } from './MarkdownToHtml'
 
+vi.mock('react-markdown', async (importOriginal) => {
+  const actual = await importOriginal<{ default: typeof ReactMarkdown }>()
+
+  return { ...actual, default: vi.fn(actual.default) }
+})
+
 describe('MarkdownToHtml', () => {
+  it('skips parsing unchanged descriptions and renders changed text and type', () => {
+    const { rerender } = render(<MarkdownToHtml type="description">Description</MarkdownToHtml>)
+
+    vi.mocked(ReactMarkdown).mockClear()
+
+    rerender(<MarkdownToHtml type="description">Description</MarkdownToHtml>)
+
+    expect(ReactMarkdown).not.toHaveBeenCalled()
+
+    rerender(<MarkdownToHtml type="description">## Updated</MarkdownToHtml>)
+
+    expect(ReactMarkdown).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+
+    rerender(<MarkdownToHtml type="rich-text">## Updated</MarkdownToHtml>)
+
+    expect(screen.getByRole('heading', { name: 'Updated' })).toBeInTheDocument()
+  })
+
   it('renders a link', () => {
     render(<MarkdownToHtml>[Link](http://example.com)</MarkdownToHtml>)
 

@@ -2,9 +2,9 @@
 
 import {
   Button,
-  CharacterCount,
   ErrorMessage,
   Field,
+  FormFieldStatus,
   Heading,
   Label,
   Paragraph,
@@ -13,7 +13,7 @@ import {
 } from '@amsterdam/design-system-react'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useState } from 'react'
 
 import type { ClassificationOutput, SimpleClassificationOutput } from '@meldingen/api-client'
 
@@ -52,21 +52,11 @@ export const ChangeCategory = ({ classifications, meldingClassification, melding
 
   const t = useTranslations('change-category')
 
-  // Update document title when there is an API error
-  const documentTitle = useDocumentTitleOnError({
+  useDocumentTitleOnError({
     apiErrorMessage: apiError ? t('errors.reclassification-failed-heading') : undefined,
-    baseDocumentTitle: t('metadata.title'),
     hasApiError: Boolean(apiError),
-    validationErrorCount: validationErrors?.length ?? undefined,
+    validationErrorCount: validationErrors?.length,
   })
-
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
 
   const classificationValue = (formData?.get('classificationQuery') as string | null) ?? meldingClassification?.name
   const classificationValidationErrorMessage = validationErrors?.find(
@@ -75,7 +65,7 @@ export const ChangeCategory = ({ classifications, meldingClassification, melding
   const reasonValidationErrorMessage = validationErrors?.find((error) => error.key === 'reason')?.message
 
   return (
-    <PageWrapper backLink={{ href: `/melding/${meldingId}`, label: t('back-link') }} documentTitle={documentTitle}>
+    <PageWrapper backLink={{ href: `/melding/${meldingId}`, label: t('back-link') }}>
       {Boolean(apiError) && (
         <ApiErrorAlert
           description={t('errors.reclassification-failed-description')}
@@ -117,7 +107,9 @@ export const ChangeCategory = ({ classifications, meldingClassification, melding
               onChange={(e) => setCharacterCount(e.target.value.length)}
               rows={12}
             />
-            <CharacterCount length={characterCount} maxLength={REASON_COUNT_MAX_LENGTH} />
+            <FormFieldStatus>
+              <FormFieldStatus.CharacterCount length={characterCount} maxLength={REASON_COUNT_MAX_LENGTH} />
+            </FormFieldStatus>
           </Field>
           <Row alignVertical="center" role="group">
             <Button type="submit">{t('submit-button')}</Button>

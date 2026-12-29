@@ -1,4 +1,14 @@
-import { parseNoteDocument } from './parseNoteDocument'
+import { markdownToPlainText, parseNoteDocument } from './parseNoteDocument'
+
+const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+beforeEach(() => {
+  consoleError.mockClear()
+})
+
+afterAll(() => {
+  consoleError.mockRestore()
+})
 
 const doc = (content: unknown) => JSON.stringify({ content, type: 'doc' })
 
@@ -9,10 +19,26 @@ describe('parseNoteDocument', () => {
 
   it('returns an empty result when value is an empty string', () => {
     expect(parseNoteDocument('')).toEqual({ characterCount: 0, isEmpty: true, markdown: '' })
+    expect(consoleError).not.toHaveBeenCalled()
   })
 
-  it('returns an empty result when value is not valid JSON', () => {
+  it('does not report an empty or whitespace-only document', () => {
+    parseNoteDocument(doc([{ type: 'paragraph' }]))
+    parseNoteDocument(doc([{ content: [{ text: ' ', type: 'text' }], type: 'paragraph' }]))
+
+    expect(consoleError).not.toHaveBeenCalled()
+  })
+
+  it('returns an empty result and logs the error when value is not valid JSON', () => {
     expect(parseNoteDocument('not json')).toEqual({ characterCount: 0, isEmpty: true, markdown: '' })
+    expect(consoleError).toHaveBeenCalledWith(expect.any(SyntaxError), { message: 'Failed to parse note document' })
+  })
+
+  it('returns an empty result and logs the error when the document has an unknown node type', () => {
+    const value = doc([{ type: 'unknownNode' }])
+
+    expect(parseNoteDocument(value)).toEqual({ characterCount: 0, isEmpty: true, markdown: '' })
+    expect(consoleError).toHaveBeenCalledWith(expect.any(Error), { message: 'Failed to parse note document' })
   })
 
   it('returns an empty result when value is a File (cannot be parsed as JSON)', () => {
@@ -90,5 +116,23 @@ describe('parseNoteDocument', () => {
 
     expect(result.characterCount).toBe(11)
     expect(result.isEmpty).toBe(false)
+  })
+})
+
+describe('markdownToPlainText', () => {
+  it('strips inline formatting', () => {
+    expect(markdownToPlainText('Some **bold** and *italic* text')).toBe('Some bold and italic text')
+  })
+
+  it('joins paragraphs and list items with spaces', () => {
+    expect(markdownToPlainText('One\n\n- Two\n- Three')).toBe('One Two Three')
+  })
+
+  it('keeps text when markdown is cut off in the middle of formatting', () => {
+    expect(markdownToPlainText('Some **trunca')).toBe('Some **trunca')
+  })
+
+  it('returns an empty string for empty markdown', () => {
+    expect(markdownToPlainText('')).toBe('')
   })
 })

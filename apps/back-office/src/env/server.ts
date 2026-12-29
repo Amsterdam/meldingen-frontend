@@ -1,3 +1,6 @@
 import { validateServerEnv } from './validate'
 
-export const serverEnv = validateServerEnv()
+// Accommodates tests env stubbing
+export const getServerEnv = () => validateServerEnv()
+
+export const serverEnv = getServerEnv()

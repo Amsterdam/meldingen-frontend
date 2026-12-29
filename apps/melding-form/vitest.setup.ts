@@ -7,6 +7,10 @@ import { client } from '@meldingen/api-client'
 
 import { server } from './src/mocks/node'
 
+vi.mock('next/cache', () => ({
+  unstable_cache: vi.fn(<T>(callback: T) => callback),
+}))
+
 // In our unit tests, we use the translation key instead of the real translation.
 // We mock useTranslations and getTranslations to return a function (the 't' function in our code)
 // that just returns the key
@@ -36,6 +40,6 @@ Object.defineProperty(window, 'matchMedia', {
 // Configure the API client for the test environment.
 client.setConfig({ baseUrl: 'http://localhost:3000' })
 
-beforeAll(() => server.listen())
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())

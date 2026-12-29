@@ -1,4 +1,5 @@
-import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { notFound, redirect } from 'next/navigation'
 
 import { isReclassificationAllowed } from '../_utils/server'
 import { ChangeCategory } from './ChangeCategory'
@@ -6,17 +7,25 @@ import { getClassification, getMeldingByMeldingId } from '~/app/_api-client/prox
 
 type Props = Pick<PageProps<'/melding/[meldingId]/wijzig-categorie'>, 'params'>
 
+export const generateMetadata = async () => {
+  const t = await getTranslations('change-category')
+
+  return { title: t('metadata.title') }
+}
+
 export default async ({ params }: Props) => {
   const { meldingId: meldingIdParams } = await params
   const meldingId = Number(meldingIdParams)
 
-  const { data: melding, error: meldingError } = await getMeldingByMeldingId({
-    path: { melding_id: meldingId },
-  })
+  const [{ data: melding, error: meldingError, response }, { data: classifications, error: classificationsError }] =
+    await Promise.all([
+      getMeldingByMeldingId({ path: { melding_id: meldingId } }),
+      getClassification({ query: { limit: 0 } }),
+    ])
 
-  if (meldingError) throw new Error('Failed to fetch melding data.')
+  if (response?.status === 404) notFound()
 
-  const { data: classifications, error: classificationsError } = await getClassification({ query: { limit: 0 } })
+  if (meldingError) throw new Error('Failed to fetch melding data.', { cause: meldingError })
 
   if (classificationsError) throw new Error('Failed to fetch classifications.')
 

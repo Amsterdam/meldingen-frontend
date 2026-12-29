@@ -43,6 +43,7 @@ export const ClassificationFormFieldsBase = () => (
       />
     </div>
     <TextInput
+      helperText="resources.classification.service_level_objective_text_helper"
       minRows={3}
       multiline
       source="service_level_objective_text"

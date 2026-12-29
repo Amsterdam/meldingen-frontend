@@ -1,4 +1,4 @@
-import type { MeldingOutput, NoteRetrieveOutput, StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
+import type { MeldingOutput, NoteOutput, StaticFormTextAreaComponentOutput } from '@meldingen/api-client'
 
 import { MeldingForm } from './MeldingForm'
 import {
@@ -11,10 +11,7 @@ import {
   getStaticFormByStaticFormId,
   getUserMe,
 } from '~/app/_api-client/proxy'
-
-// TODO: Force dynamic rendering for now, because the api isn't accessible in the pipeline yet.
-// We can remove this when the api is deployed.
-export const dynamic = 'force-dynamic'
+import { report } from '~/app/_utils/errorReporting/report'
 
 const fetchPrimaryTextArea = async () => {
   const { data: staticFormsData, error: staticFormsError } = await getStaticForm()
@@ -64,13 +61,12 @@ const fetchClassifications = async () => {
   return data
 }
 
+// Prefilling is non-blocking: when it fails, the form still renders without the existing answers
 const fetchExistingMelding = async (id: number) => {
   const { data: existingMelding, error } = await getMeldingByMeldingId({ path: { melding_id: id } })
 
   if (error) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(error)
+    report({ attributes: { 'melding.id': id }, message: 'Failed to prefill existing melding', severity: 'WARN' })
   }
 
   return existingMelding
@@ -82,16 +78,8 @@ const fetchNote = async (meldingId: number) => {
     getUserMe(),
   ])
 
-  if (notesError) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(notesError)
-  }
-
-  if (currentUserError) {
-    // TODO: Log the error to an error reporting service
-    // eslint-disable-next-line no-console
-    console.error(currentUserError)
+  if (notesError || currentUserError) {
+    report({ attributes: { 'melding.id': meldingId }, message: 'Failed to prefill existing note', severity: 'WARN' })
   }
 
   // Return the first note that belongs to the current user, if any
@@ -99,7 +87,7 @@ const fetchNote = async (meldingId: number) => {
   return notes?.find((note) => note.user.id === currentUser?.id)
 }
 
-const toDefaultValues = (melding?: MeldingOutput, note?: NoteRetrieveOutput) => {
+const toDefaultValues = (melding?: MeldingOutput, note?: NoteOutput) => {
   if (!melding) return {}
 
   return {

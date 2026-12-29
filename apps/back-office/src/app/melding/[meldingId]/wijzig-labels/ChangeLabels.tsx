@@ -4,7 +4,7 @@ import { ActionGroup, Button, Checkbox, FieldSet, Heading } from '@amsterdam/des
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 import Form from 'next/form'
-import { useActionState, useEffect } from 'react'
+import { useActionState } from 'react'
 
 import type { LabelOutput, MeldingOutput } from '@meldingen/api-client'
 
@@ -36,23 +36,13 @@ export const ChangeLabels = ({ currentLabelIds, labels, meldingId, publicId }: P
 
   const t = useTranslations('change-labels')
 
-  // Update document title when there is an API error
-  const documentTitle = useDocumentTitleOnError({
+  useDocumentTitleOnError({
     apiErrorMessage: apiError ? t('errors.labels-change-failed-heading') : undefined,
-    baseDocumentTitle: t('metadata.title'),
     hasApiError: Boolean(apiError),
   })
 
-  useEffect(() => {
-    if (apiError) {
-      // TODO: Log the error to an error reporting service
-      // eslint-disable-next-line no-console
-      console.error(apiError)
-    }
-  }, [apiError])
-
   return (
-    <PageWrapper backLink={{ href: `/melding/${meldingId}`, label: t('back-link') }} documentTitle={documentTitle}>
+    <PageWrapper backLink={{ href: `/melding/${meldingId}`, label: t('back-link') }}>
       {Boolean(apiError) && <ApiErrorAlert focusKey={!isPending} heading={t('errors.labels-change-failed-heading')} />}
       <Heading className="ams-mb-m" level={1}>
         {t('title', { publicId })}

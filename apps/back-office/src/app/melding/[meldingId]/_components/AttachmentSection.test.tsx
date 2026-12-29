@@ -1,31 +1,22 @@
 import { render, screen } from '@testing-library/react'
-
-import type { MeldingAttachment } from '../types'
+import { http, HttpResponse } from 'msw'
 
 import { AttachmentSection } from './AttachmentSection'
+import { attachmentImage } from '~/mocks/data'
+import { ENDPOINTS } from '~/mocks/endpoints'
+import { server } from '~/mocks/node'
 
 vi.mock('./AttachmentPreview', () => ({
   AttachmentPreview: ({ fileName }: { fileName: string }) => <div data-testid="attachment-preview">{fileName}</div>,
 }))
 
-const createAttachment = (overrides: Partial<MeldingAttachment> = {}) => ({
-  blob: new Blob(['test-blob'], { type: 'image/jpeg' }),
-  createdAt: '2025-10-01T12:00:00Z',
-  id: 1,
-  originalFilename: 'IMG_0815.jpg',
-  updatedAt: '2025-10-01T12:00:00Z',
-  ...overrides,
-})
-
 const defaultProps = {
-  attachments: [createAttachment()],
-
   meldingId: 123,
 }
 
 describe('AttachmentSection', () => {
-  it('renders the component with attachments', () => {
-    render(<AttachmentSection {...defaultProps} />)
+  it('renders the component after fetching attachments and their files', async () => {
+    render(await AttachmentSection(defaultProps))
 
     expect(screen.getByText('attachments.title')).toBeInTheDocument()
     expect(screen.getByTestId('attachment-preview')).toHaveTextContent('IMG_0815.jpg')
@@ -33,32 +24,44 @@ describe('AttachmentSection', () => {
     expect(screen.getByText('attachments.melding-form-user')).toBeInTheDocument()
   })
 
-  it('renders the component with attachments and user email', () => {
-    const attachments: MeldingAttachment[] = [
-      createAttachment({ user: { email: 'test@example.com', id: 1, username: 'testuser' } }),
-    ]
+  it('renders the component with attachments and user email', async () => {
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () =>
+        HttpResponse.json([{ ...attachmentImage, user: { email: 'test@example.com', id: 1, username: 'testuser' } }]),
+      ),
+    )
 
-    render(<AttachmentSection {...defaultProps} attachments={attachments} />)
+    render(await AttachmentSection(defaultProps))
 
     expect(screen.getByText('test@example.com')).toBeInTheDocument()
   })
 
-  it('renders the component without attachments with no-data message', () => {
-    const attachments: MeldingAttachment[] = []
+  it('renders the component without attachments with no-data message', async () => {
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () => HttpResponse.json([])))
 
-    render(<AttachmentSection {...defaultProps} attachments={attachments} />)
+    render(await AttachmentSection(defaultProps))
 
     expect(screen.getByText('attachments.title')).toBeInTheDocument()
     expect(screen.getByText('attachments.no-data')).toBeInTheDocument()
   })
 
-  it('renders the add attachment link correctly', () => {
-    render(<AttachmentSection {...defaultProps} />)
+  it('renders the add attachment link correctly', async () => {
+    render(await AttachmentSection(defaultProps))
 
     const addAttachmentLink = screen.getByRole('link', { name: 'attachments.add-link' })
 
     expect(addAttachmentLink).toBeInTheDocument()
 
     expect(addAttachmentLink).toHaveAttribute('href', `/melding/${defaultProps.meldingId}/bestand-toevoegen`)
+  })
+
+  it('propagates attachment fetch errors', async () => {
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_ATTACHMENTS, () =>
+        HttpResponse.json({ detail: 'Error message' }, { status: 500 }),
+      ),
+    )
+
+    await expect(AttachmentSection(defaultProps)).rejects.toThrow('Failed to fetch melding attachments.')
   })
 })

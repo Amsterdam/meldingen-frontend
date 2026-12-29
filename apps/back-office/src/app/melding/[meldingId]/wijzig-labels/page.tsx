@@ -1,3 +1,6 @@
+import { getTranslations } from 'next-intl/server'
+import { notFound } from 'next/navigation'
+
 import type { LabelOutput } from '~/app/_api-client/proxy'
 
 import { ChangeLabels } from './ChangeLabels'
@@ -7,15 +10,24 @@ type Props = Pick<PageProps<'/melding/[meldingId]/wijzig-labels'>, 'params'>
 
 const getLabelIds = (labels: LabelOutput[]) => labels.map(({ id }) => id)
 
+export const generateMetadata = async () => {
+  const t = await getTranslations('change-labels')
+
+  return { title: t('metadata.title') }
+}
+
 export default async ({ params }: Props) => {
   const { meldingId: meldingIdParams } = await params
   const meldingId = Number(meldingIdParams)
 
-  const { data, error } = await getMeldingByMeldingId({ path: { melding_id: meldingId } })
+  const [{ data, error, response }, { data: labels, error: labelsError }] = await Promise.all([
+    getMeldingByMeldingId({ path: { melding_id: meldingId } }),
+    getLabel(),
+  ])
 
-  if (error) throw new Error('Failed to fetch melding data.')
+  if (response?.status === 404) notFound()
 
-  const { data: labels, error: labelsError } = await getLabel()
+  if (error) throw new Error('Failed to fetch melding data.', { cause: error })
 
   if (labelsError) throw new Error('Failed to fetch labels.')
 

@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { redirect } from 'next/navigation'
 import { vi } from 'vitest'
 
-import Page from './page'
+import Page, { generateMetadata } from './page'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 
@@ -12,11 +12,21 @@ vi.mock('./ChangeCategory', () => ({
 }))
 
 describe('Page', () => {
-  it('throws an error when melding data is not available', async () => {
+  it('generates the document title metadata', async () => {
+    expect(await generateMetadata()).toEqual({ title: 'metadata.title' })
+  })
+
+  it('shows not found when the melding does not exist', async () => {
+    server.use(http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({}, { status: 404 })))
+
+    await expect(Page({ params: Promise.resolve({ meldingId: '123' }) })).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404',
+    )
+  })
+
+  it.each([403, 500])('throws an error when fetching the melding returns %s', async (status) => {
     server.use(
-      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () =>
-        HttpResponse.json({ detail: 'Error message' }, { status: 500 }),
-      ),
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID, () => HttpResponse.json({ detail: 'Error message' }, { status })),
     )
 
     const params = Promise.resolve({ meldingId: '123' })
@@ -24,10 +34,8 @@ describe('Page', () => {
     await expect(Page({ params })).rejects.toThrow('Failed to fetch melding data.')
   })
 
-  it('throws an error when classifications are not available', async () => {
-    server.use(
-      http.get(ENDPOINTS.GET_CLASSIFICATION, () => HttpResponse.json({ detail: 'Error message' }, { status: 500 })),
-    )
+  it.each([404, 500])('throws an error when fetching classifications returns %s', async (status) => {
+    server.use(http.get(ENDPOINTS.GET_CLASSIFICATION, () => HttpResponse.json({ detail: 'Error message' }, { status })))
 
     const params = Promise.resolve({ meldingId: '123' })
 

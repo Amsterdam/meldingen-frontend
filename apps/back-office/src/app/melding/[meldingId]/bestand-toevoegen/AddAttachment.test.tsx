@@ -8,27 +8,6 @@ import { AddAttachment, MAX_ATTACHMENT_SIZE_BYTES } from './AddAttachment'
 import { ENDPOINTS } from '~/mocks/endpoints'
 import { server } from '~/mocks/node'
 
-vi.mock('./AttachmentsList', () => ({
-  AttachmentsList: ({
-    files,
-    handleDelete,
-  }: {
-    files: Array<{ file: File; id: string; serverId?: number; xhr?: XMLHttpRequest }>
-    handleDelete: (id: string, fileName: string, xhr?: XMLHttpRequest, serverId?: number) => void
-  }) => (
-    <ul>
-      {files.map(({ file, id, serverId, xhr }) => (
-        <li key={id}>
-          <span>{file.name}</span>
-          <button onClick={() => handleDelete(id, file.name, xhr, serverId)}>
-            {`file-upload.action-button-delete ${file.name}`}
-          </button>
-        </li>
-      ))}
-    </ul>
-  ),
-}))
-
 global.URL.createObjectURL = vi.fn()
 global.URL.revokeObjectURL = vi.fn()
 window.confirm = vi.fn(() => true)
@@ -53,6 +32,10 @@ const defaultProps = {
   meldingId: 123,
 } satisfies AddAttachmentProps
 
+beforeEach(() => {
+  document.title = 'metadata.title'
+})
+
 describe('AddAttachment', () => {
   it('renders correctly', () => {
     render(<AddAttachment {...defaultProps} />)
@@ -72,7 +55,7 @@ describe('AddAttachment', () => {
   })
 
   it('renders existing attachments and shows the back-link instead of the cancel-link', () => {
-    render(<AddAttachment attachments={[createAttachment({ id: 7 })]} meldingId={123} />)
+    render(<AddAttachment {...defaultProps} attachments={[createAttachment({ id: 7 })]} />)
 
     const fileName = screen.getAllByText('existing.png')[0]
     const links = screen.getAllByRole('link', { name: 'back-link' })
@@ -82,9 +65,9 @@ describe('AddAttachment', () => {
   })
 
   it('shows an empty aria-live region when no file has been deleted', () => {
-    render(<AddAttachment attachments={[createAttachment({ originalFilename: 'first.png' })]} meldingId={123} />)
+    render(<AddAttachment {...defaultProps} attachments={[createAttachment({ originalFilename: 'first.png' })]} />)
 
-    const liveRegion = document.querySelector('[aria-live="polite"]')
+    const liveRegion = document.querySelector('.ams-visually-hidden[aria-live="polite"]')
 
     expect(liveRegion).toBeInTheDocument()
     expect(liveRegion).toBeEmptyDOMElement()
@@ -113,22 +96,100 @@ describe('AddAttachment', () => {
 
     render(
       <AddAttachment
+        {...defaultProps}
         attachments={[
           createAttachment({
             blob: new Blob(['sample content']),
             originalFilename: 'first.png',
           }),
         ]}
-        meldingId={123}
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: 'file-upload.action-button-delete first.png' }))
+    const deleteButton = screen.getByRole('button', { name: 'file-upload.action-button-delete first.png' })
+
+    deleteButton.focus()
+    await user.keyboard('{Enter}')
 
     expect(confirmSpy).toHaveBeenCalledWith('confirmation-prompt')
     expect(confirmSpy).toHaveReturnedWith(true)
 
-    expect(screen.queryByText('first.png')).not.toBeInTheDocument()
+    await waitFor(() => expect(deleteButton).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /file-upload.select-file-button/ })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'cancel-link' })).toBeInTheDocument()
+  })
+
+  it('keeps focus on the delete button and does not delete when confirmation is cancelled', async () => {
+    const user = userEvent.setup()
+    const deleteHandler = vi.fn(() => new HttpResponse(null, { status: 204 }))
+
+    server.use(http.delete(ENDPOINTS.DELETE_ATTACHMENT_BY_ID, deleteHandler))
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
+
+    render(<AddAttachment {...defaultProps} attachments={[createAttachment()]} />)
+
+    const deleteButton = screen.getByRole('button', { name: 'file-upload.action-button-delete existing.png' })
+
+    deleteButton.focus()
+    await user.keyboard('{Enter}')
+
+    expect(deleteButton).toHaveFocus()
+    expect(deleteButton).toBeInTheDocument()
+    expect(deleteHandler).not.toHaveBeenCalled()
+    expect(screen.queryByText('delete-notification')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['keeps focus on the upload button', false],
+    ['respects navigation to another control', true],
+  ])('%s when a pending deletion succeeds', async (_, moveFocus) => {
+    const user = userEvent.setup()
+    let resolveDeletion = () => {}
+    const deletionResponse = new Promise<void>((resolve) => {
+      resolveDeletion = resolve
+    })
+    const deleteHandler = vi.fn(async () => {
+      await deletionResponse
+
+      return new HttpResponse(null, { status: 204 })
+    })
+
+    server.use(http.delete(ENDPOINTS.DELETE_ATTACHMENT_BY_ID, deleteHandler))
+
+    render(
+      <AddAttachment
+        {...defaultProps}
+        attachments={[createAttachment(), createAttachment({ id: 2, originalFilename: 'second.png' })]}
+        meldingId={123}
+      />,
+    )
+
+    const deleteButton = screen.getByRole('button', { name: 'file-upload.action-button-delete existing.png' })
+    const uploadButton = screen.getByRole('button', { name: /file-upload.select-file-button/ })
+    const backLink = screen.getAllByRole('link', { name: 'back-link' })[0]
+
+    try {
+      deleteButton.focus()
+      await user.keyboard('{Enter}')
+
+      await waitFor(() => expect(deleteHandler).toHaveBeenCalledOnce())
+      expect(deleteButton).toBeInTheDocument()
+      expect(uploadButton).toHaveFocus()
+      expect(screen.queryByText('delete-notification')).not.toBeInTheDocument()
+
+      if (moveFocus) {
+        await user.tab({ shift: true })
+        expect(backLink).toHaveFocus()
+      }
+    } finally {
+      resolveDeletion()
+    }
+
+    await waitFor(() => expect(deleteButton).not.toBeInTheDocument())
+
+    expect(moveFocus ? backLink : uploadButton).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'file-upload.action-button-delete second.png' })).toBeInTheDocument()
+    expect(screen.getByText('delete-notification')).toBeInTheDocument()
   })
 
   it('shows a validation error when the upload fails', async () => {
@@ -232,7 +293,8 @@ describe('AddAttachment', () => {
     expect(container.querySelector('.ams-alert')).toHaveFocus()
   })
 
-  it('does not move focus to the Invalid Form Alert when a failed upload is deleted', () => {
+  it('focuses the upload button rather than the Invalid Form Alert when a failed upload is deleted', async () => {
+    const user = userEvent.setup()
     const { container } = render(<AddAttachment {...defaultProps} attachments={[createAttachment()]} />)
 
     const fileInput = screen.getByLabelText('File input')
@@ -241,19 +303,18 @@ describe('AddAttachment', () => {
     fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
     fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
 
-    fileInput.focus()
-
     // The first button belongs to the existing file, the other two to the failed uploads
     const deleteButtons = screen.getAllByRole('button', { name: 'file-upload.action-button-delete existing.png' })
 
-    fireEvent.click(deleteButtons[2])
+    deleteButtons[2].focus()
+    await user.keyboard('{Enter}')
 
     const alert = container.querySelector('.ams-alert')
 
     expect(screen.getAllByRole('button', { name: 'file-upload.action-button-delete existing.png' })).toHaveLength(2)
     expect(alert).toBeInTheDocument()
     expect(alert).not.toHaveFocus()
-    expect(fileInput).toHaveFocus()
+    expect(screen.getByRole('button', { name: /file-upload.select-file-button/ })).toHaveFocus()
   })
 
   it('shows a delete notification and removes only the deleted file when deletion succeeds', async () => {
@@ -261,11 +322,11 @@ describe('AddAttachment', () => {
 
     render(
       <AddAttachment
+        {...defaultProps}
         attachments={[
           createAttachment({ originalFilename: 'first.png' }),
           createAttachment({ blob: new Blob(['b']), id: 2, originalFilename: 'second.png' }),
         ]}
-        meldingId={123}
       />,
     )
 
@@ -280,9 +341,7 @@ describe('AddAttachment', () => {
     expect(screen.getAllByText('second.png')[0]).toBeInTheDocument()
   })
 
-  it('shows a generic error alert and logs the error when deletion fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+  it('shows a generic error alert when deletion fails', async () => {
     server.use(
       http.delete(ENDPOINTS.DELETE_ATTACHMENT_BY_ID, () => HttpResponse.json({ detail: 'API error' }, { status: 404 })),
     )
@@ -290,7 +349,7 @@ describe('AddAttachment', () => {
     const user = userEvent.setup()
 
     const { container } = render(
-      <AddAttachment attachments={[createAttachment({ originalFilename: 'first.png' })]} meldingId={123} />,
+      <AddAttachment {...defaultProps} attachments={[createAttachment({ originalFilename: 'first.png' })]} />,
     )
 
     const deleteButton = screen.getByRole('button', { name: 'file-upload.action-button-delete first.png' })
@@ -302,9 +361,81 @@ describe('AddAttachment', () => {
     expect(alert).toBeInTheDocument()
     expect(screen.getAllByText('first.png')[0]).toBeInTheDocument()
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('API error')
     expect(container.querySelector('.ams-alert')).toHaveFocus()
+  })
+})
 
-    consoleErrorSpy.mockRestore()
+describe('document title', () => {
+  const tooManyFiles = Array.from(
+    { length: 6 },
+    (_, index) => new File(['x'], `file-${index}.png`, { type: 'image/png' }),
+  )
+
+  it('preserves the server-rendered document title when there are no errors', () => {
+    render(<AddAttachment {...defaultProps} />)
+
+    expect(document.title).toBe('metadata.title')
+  })
+
+  it('prefixes the error count on a failed upload and restores the base title once it is deleted', () => {
+    render(<AddAttachment {...defaultProps} attachments={[createAttachment()]} />)
+
+    const duplicateFile = new File(['dummy content'], 'existing.png', { type: 'image/png' })
+
+    fireEvent.change(screen.getByLabelText('File input'), { target: { files: [duplicateFile] } })
+
+    expect(document.title).toBe('document-title-error-count-prefix metadata.title')
+
+    // The first button belongs to the existing file, the second to the failed upload
+    fireEvent.click(screen.getAllByRole('button', { name: 'file-upload.action-button-delete existing.png' })[1])
+
+    expect(document.title).toBe('metadata.title')
+  })
+
+  it('uses the generic error heading instead of the API error heading and restores the base title once it is resolved', async () => {
+    const user = userEvent.setup()
+
+    render(<AddAttachment {...defaultProps} />)
+
+    const fileInput = screen.getByLabelText('File input')
+
+    fireEvent.change(fileInput, { target: { files: tooManyFiles } })
+
+    expect(document.title).toBe('errors.too-many-files.title - metadata.title')
+
+    await user.upload(fileInput, [mockFile])
+
+    expect(document.title).toBe('metadata.title')
+  })
+
+  it('uses the delete failed heading when deleting an attachment fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    server.use(
+      http.delete(ENDPOINTS.DELETE_ATTACHMENT_BY_ID, () => HttpResponse.json({ detail: 'API error' }, { status: 404 })),
+    )
+
+    const user = userEvent.setup()
+
+    render(<AddAttachment {...defaultProps} attachments={[createAttachment({ originalFilename: 'first.png' })]} />)
+
+    await user.click(screen.getByRole('button', { name: 'file-upload.action-button-delete first.png' }))
+
+    await waitFor(() => expect(document.title).toBe('errors.delete-failed.title - metadata.title'))
+  })
+
+  it('keeps validation errors in the document title when upload attempts are exceeded', () => {
+    render(<AddAttachment {...defaultProps} attachments={[createAttachment()]} />)
+
+    const fileInput = screen.getByLabelText('File input')
+    const duplicateFile = new File(['dummy content'], 'existing.png', { type: 'image/png' })
+
+    fireEvent.change(fileInput, { target: { files: [duplicateFile] } })
+    // 1 existing + 1 failed + 9 new files exceeds the maximum number of upload attempts
+    fireEvent.change(fileInput, { target: { files: [...tooManyFiles, ...tooManyFiles.slice(0, 3)] } })
+
+    expect(screen.getByRole('link', { name: 'validation-errors.duplicate-upload' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'errors.too-many-attempts.title' })).toBeInTheDocument()
+    expect(document.title).toBe('document-title-error-count-prefix metadata.title')
   })
 })
