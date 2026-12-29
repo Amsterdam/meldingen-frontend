@@ -3,7 +3,7 @@ import type { Mock } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 
 import { postPrimaryForm } from './actions'
 import { COOKIES, SESSION_COOKIE_OPTIONS, TOP_ANCHOR_ID } from '~/constants'
@@ -18,8 +18,6 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
 }))
 
-const formData = new FormData()
-
 describe('postPrimaryForm', () => {
   const mockCookies = {
     delete: vi.fn(),
@@ -31,6 +29,7 @@ describe('postPrimaryForm', () => {
   })
 
   it('returns a custom validation error when primary question is not answered', async () => {
+    const formData = new FormData()
     const result = await postPrimaryForm({ requiredErrorMessage: 'Dit veld is verplicht.' }, null, formData)
 
     expect(result).toEqual({
@@ -50,6 +49,7 @@ describe('postPrimaryForm', () => {
     )
 
     const formData = new FormData()
+
     formData.append('primary', 'value1')
 
     const result = await postPrimaryForm({ requiredErrorMessage: 'Dit veld is verplicht.' }, null, formData)
@@ -64,6 +64,7 @@ describe('postPrimaryForm', () => {
     server.use(http.post(ENDPOINTS.POST_MELDING, () => HttpResponse.json('Error message', { status: 404 })))
 
     const formData = new FormData()
+
     formData.set('primary', 'Test')
 
     const result = await postPrimaryForm({ requiredErrorMessage: 'Dit veld is verplicht.' }, null, formData)
@@ -74,6 +75,7 @@ describe('postPrimaryForm', () => {
 
   it('sets correct cookies', async () => {
     const formData = new FormData()
+
     formData.set('primary', 'Test')
 
     await postPrimaryForm({ requiredErrorMessage: 'Dit veld is verplicht.' }, null, formData)
@@ -81,10 +83,13 @@ describe('postPrimaryForm', () => {
     expect(mockCookies.set).toHaveBeenCalledWith(COOKIES.ID, '123', SESSION_COOKIE_OPTIONS)
     expect(mockCookies.set).toHaveBeenCalledWith(COOKIES.TOKEN, 'test-token', SESSION_COOKIE_OPTIONS)
     expect(mockCookies.delete).toHaveBeenCalledWith(COOKIES.LAST_PANEL_PATH)
+    expect(mockCookies.delete).toHaveBeenCalledWith(COOKIES.ADDRESS)
+    expect(mockCookies.delete).toHaveBeenCalledWith(COOKIES.SOURCE)
   })
 
   it('uses a PATCH request when id and token are passed to postPrimaryForm', async () => {
     const formData = new FormData()
+
     formData.set('primary', 'Test')
 
     await postPrimaryForm(
@@ -94,6 +99,8 @@ describe('postPrimaryForm', () => {
     )
 
     expect(mockCookies.set).toHaveBeenCalledWith(COOKIES.TOKEN, 'PATCH request', SESSION_COOKIE_OPTIONS)
+    expect(mockCookies.delete).not.toHaveBeenCalledWith(COOKIES.ADDRESS)
+    expect(mockCookies.delete).not.toHaveBeenCalledWith(COOKIES.SOURCE)
   })
 
   it('returns an API error when resolveClassificationRedirect returns an error', async () => {
@@ -104,6 +111,7 @@ describe('postPrimaryForm', () => {
     )
 
     const formData = new FormData()
+
     formData.set('primary', 'Test')
 
     const result = await postPrimaryForm({ requiredErrorMessage: 'Dit veld is verplicht.' }, null, formData)
@@ -114,6 +122,7 @@ describe('postPrimaryForm', () => {
 
   it('redirects to the correct URL when postPrimaryForm is successful', async () => {
     const formData = new FormData()
+
     formData.set('primary', 'Test')
 
     await postPrimaryForm({ requiredErrorMessage: 'Dit veld is verplicht.' }, null, formData)
