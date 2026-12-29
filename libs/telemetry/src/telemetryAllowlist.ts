@@ -68,5 +68,4 @@ export const ALLOWED_QUERY_PARAMETERS = [
  * - SyntaxError: JSON.parse quotes the text it cannot parse.
  * - RangeError: ProseMirror, used by the rich text editor, quotes the text of a note.
  */
-// export const ALLOWED_ERROR_TYPES = ['RangeError', 'ReferenceError', 'TypeError'] as const
 export const ALLOWED_ERROR_TYPES = ['Error', 'ReferenceError', 'TypeError'] as const
