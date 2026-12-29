@@ -52,17 +52,20 @@ describe('maskAttributes', () => {
     ).toEqual({ 'http.route': '[REDACTED]', 'melding.id': '[REDACTED]' })
   })
 
-  it.each(['RangeError', 'ReferenceError', 'TypeError'])('keeps the message of a %s, with masked queries', (type) => {
+  it.each(['Error', 'ReferenceError', 'TypeError'])('keeps the message of a %s, with masked queries', (type) => {
     expect(
       maskAttributes({ 'exception.message': 'Invalid URL: /melding?token=secret', 'exception.type': type }),
     ).toEqual({ 'exception.message': 'Invalid URL: /melding?token=[REDACTED]', 'exception.type': type })
   })
 
-  it.each(['Error', 'SyntaxError', undefined])('masks the message of an error with type %s', (type) => {
-    expect(maskAttributes({ 'exception.message': 'jan@example.com', 'exception.type': type })).toMatchObject({
-      'exception.message': '[REDACTED]',
-    })
-  })
+  it.each(['RangeError', 'SyntaxError', 'UnknownError', undefined])(
+    'masks the message of an error with type %s',
+    (type) => {
+      expect(maskAttributes({ 'exception.message': 'jan@example.com', 'exception.type': type })).toMatchObject({
+        'exception.message': '[REDACTED]',
+      })
+    },
+  )
 
   it('keeps only the frames of a Chrome or Node stack trace', () => {
     const stackTrace = [

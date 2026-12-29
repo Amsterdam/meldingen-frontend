@@ -46,14 +46,14 @@ describe('createMaskingSpanProcessor', () => {
   })
 
   it('masks a recorded exception and the status message that repeats it', async () => {
-    const error = new Error('secret')
+    const error = new SyntaxError('secret')
 
     const { events, status } = await exportSpan('render', (span) => {
       span.recordException(error)
       span.setStatus({ code: SpanStatusCode.ERROR, message: error.message })
     })
 
-    expect(events[0].attributes).toMatchObject({ 'exception.message': '[REDACTED]', 'exception.type': 'Error' })
+    expect(events[0].attributes).toMatchObject({ 'exception.message': '[REDACTED]', 'exception.type': 'SyntaxError' })
     expect(status).toEqual({ code: SpanStatusCode.ERROR, message: '[REDACTED]' })
     expect(JSON.stringify(events)).not.toContain('secret')
   })

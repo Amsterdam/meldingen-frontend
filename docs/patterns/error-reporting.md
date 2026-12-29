@@ -71,6 +71,8 @@ In practice that means:
 ## How to report
 
 > Never report personal data or tokens. Redact them first.
+>
+> This includes the message of errors you throw: `new Error(...)` messages are sent, so never put user input or an API response in them.
 
 Both helpers live in `src/app/_utils/errorReporting/report.ts` and send one OTel log record.
 They only work on the server; without a registered logger they do nothing, so calling them never throws.

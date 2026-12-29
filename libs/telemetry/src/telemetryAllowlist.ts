@@ -62,7 +62,11 @@ export const ALLOWED_QUERY_PARAMETERS = [
 ] as const
 
 /**
- * Errors with a message that describes a problem in our code.
- * SyntaxError is left out on purpose: JSON.parse quotes its input in the message.
+ * Errors with a message we may send. Most of these are thrown by our own code, with a fixed message.
+ *
+ * Left out on purpose, because their messages can quote user input:
+ * - SyntaxError: JSON.parse quotes the text it cannot parse.
+ * - RangeError: ProseMirror, used by the rich text editor, quotes the text of a note.
  */
-export const ALLOWED_ERROR_TYPES = ['RangeError', 'ReferenceError', 'TypeError'] as const
+// export const ALLOWED_ERROR_TYPES = ['RangeError', 'ReferenceError', 'TypeError'] as const
+export const ALLOWED_ERROR_TYPES = ['Error', 'ReferenceError', 'TypeError'] as const
