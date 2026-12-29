@@ -12,9 +12,15 @@ At the time of writing, error reporting is only set up in the Back Office, on th
 - [What is collected automatically](#what-is-collected-automatically)
 - [When to report manually](#when-to-report-manually)
 - [What not to report](#what-not-to-report)
+- [What we send](#what-we-send)
+  - [What never to put in a report](#what-never-to-put-in-a-report)
+  - [Adding to the allowlist](#adding-to-the-allowlist)
 - [How to report](#how-to-report)
 - [Current reporting points](#current-reporting-points)
 - [Errors in the browser](#errors-in-the-browser)
+  - [What is reported automatically](#what-is-reported-automatically)
+  - [How to report from the browser](#how-to-report-from-the-browser)
+  - [The endpoint](#the-endpoint)
 - [Checking reports locally](#checking-reports-locally)
 - [Not covered yet](#not-covered-yet)
 
@@ -68,11 +74,70 @@ In practice that means:
 - **Errors you throw again.** `onRequestError` reports them once they leave the request. Reporting before throwing would report them twice.
 - **Control flow**, such as `redirect()` and `notFound()`.
 
+## What we send
+
+**Nothing is sent unless it is on the allowlist.**
+The list is in [`telemetryAllowlist.ts`](../../libs/telemetry/src/telemetryAllowlist.ts).
+It applies to the logs of the Back Office, including browser reports, and to the traces of both the Back Office and the Melding form.
+
+| Part                 | On the allowlist                                      | Everything else                                              |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
+| Attributes           | Sent, with the query of any URL in the value masked   | The name is sent, the value becomes `[REDACTED]`             |
+| URL query parameters | Sent                                                  | The key is sent, the value becomes `[REDACTED]`              |
+| Error messages       | Sent, with the query of any URL in the message masked | `[REDACTED]`. The error type and stack frames are still sent |
+
+For example, `/melding?token=abc123&limit=10` becomes `/melding?token=[REDACTED]&limit=10`.
+
+### What never to put in a report
+
+The allowlist decides which fields are sent. It does not check what is in them.
+These are sent as you write them, apart from URL queries:
+
+- the `message` you pass to `report`, `reportError` or `reportClientError`
+- the values of allowed attributes
+- the message of an error with an allowed type. This includes every `new Error(...)` we throw, because uncaught errors are reported automatically
+- the path of a URL
+
+Never put any of the following in them:
+
+- Form values and other user input, such as contact details, addresses, and the text of a melding or note
+- Names and email addresses
+- Tokens, cookies, request headers, and login codes
+- File names
+- API errors and responses. A validation error (`422`) can repeat what the user entered
+
+```typescript
+// Do: a fixed message, with the variable part in an allowed attribute
+report({ attributes: { 'melding.id': id }, message: 'Failed to prefill existing melding' })
+throw new Error('Failed to fetch melding.')
+
+// Don't: these send an API response and a file name
+report({ message: `Failed to prefill: ${JSON.stringify(error)}` })
+throw new Error(`Could not upload ${file.name}`)
+```
+
+Do not pass an API error as the `cause` of an error either.
+We do not send the cause, but Next.js prints it to the server console, where the allowlist does not apply.
+Some existing code still does this.
+
+### Adding to the allowlist
+
+A masked value is not a bug. Only add an entry when you need the value to solve problems.
+
+1. Find the exact name. Masked attributes and query parameters keep their name in the telemetry, so you can copy it from there.
+2. Check every value it can have, not only the one you are looking at. If any of them can contain personal data or a token, do not add it.
+3. Add it to the matching list in `telemetryAllowlist.ts`. Use the exact name, without wildcards.
+4. Add a comment that says what it contains, unless the name makes that obvious.
+5. [Check the result locally](#checking-reports-locally).
+
+Be extra careful with error types: allowing one sends the messages of all errors of that type, including those thrown by libraries.
+`SyntaxError` and `RangeError` are left out because their messages can quote user input.
+
+Next.js and `@vercel/otel` can rename attributes. After upgrading them, check whether attributes we need are now masked.
+
 ## How to report
 
-> Never report personal data or tokens. Redact them first.
->
-> This includes the message of errors you throw: `new Error(...)` messages are sent, so never put user input or an API response in them.
+> Never report personal data or tokens. See [What never to put in a report](#what-never-to-put-in-a-report).
 
 Both helpers live in `src/app/_utils/errorReporting/report.ts` and send one OTel log record.
 They only work on the server; without a registered logger they do nothing, so calling them never throws.
@@ -97,7 +162,7 @@ report({ message: 'Session cookie present but unreadable', severity: 'WARN' })
   Keep it fixed: put variable values in `attributes`, so records can be grouped by message.
 - **`severity`** defaults to `ERROR`. Use `WARN` for situations that are suspicious but not a failure.
 - **`attributes`** add context. Use [OTel semantic convention](https://opentelemetry.io/docs/specs/semconv/) names where one exists, and a namespaced name otherwise.
-  Only names on the allowlist in `libs/telemetry/src/telemetryAllowlist.ts` are accepted. The values of all others are masked before they are sent.
+  Only names on the allowlist are accepted, any other is a type error. See [Adding to the allowlist](#adding-to-the-allowlist).
 
 Tests mock the module with `vi.hoisted` and `vi.mock`, and assert that `reportError` was called with the expected error and message.
 
@@ -142,7 +207,7 @@ import { reportClientError } from '~/app/_utils/errorReporting/reportClientError
 reportClientError(error, { message: 'Failed to prefetch melding', severity: 'WARN', source: 'call-site' })
 ```
 
-The same rules apply as for `report`: a fixed `message`, and no personal data or tokens.
+The same rules apply as for `report`: a fixed `message`, and [no personal data or tokens](#what-never-to-put-in-a-report).
 
 `reportClientError` never throws. It limits what one page load can send:
 
