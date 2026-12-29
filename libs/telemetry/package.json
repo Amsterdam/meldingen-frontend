@@ -1,0 +1,22 @@
+{
+  "name": "@meldingen/telemetry",
+  "version": "0.1.0",
+  "description": "A library that masks sensitive data in traces and logs.",
+  "license": "EUPL-1.2",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "vitest",
+    "test:watch": "vitest watch",
+    "type-check": "tsc --project ./tsconfig.json --noEmit"
+  },
+  "private": true,
+  "dependencies": {
+    "@opentelemetry/api": "~1.9.1",
+    "@opentelemetry/api-logs": "~0.223.3",
+    "@opentelemetry/sdk-logs": "~0.223.3",
+    "@opentelemetry/sdk-trace-base": "~2.12.0"
+  }
+}

@@ -95,7 +95,7 @@ report({ message: 'Session cookie present but unreadable', severity: 'WARN' })
   Keep it fixed: put variable values in `attributes`, so records can be grouped by message.
 - **`severity`** defaults to `ERROR`. Use `WARN` for situations that are suspicious but not a failure.
 - **`attributes`** add context. Use [OTel semantic convention](https://opentelemetry.io/docs/specs/semconv/) names where one exists, and a namespaced name otherwise.
-  Which fields we add, and how we filter them, will be decided later.
+  Only names on the allowlist in `libs/telemetry/src/telemetryAllowlist.ts` are accepted. The values of all others are masked before they are sent.
 
 Tests mock the module with `vi.hoisted` and `vi.mock`, and assert that `reportError` was called with the expected error and message.
 
@@ -175,5 +175,4 @@ The Network tab shows a `POST` to `/api/error-report` with a `204` response.
 
 - **`global-error.tsx`.** Errors in the root layout's client components show Next.js's default page and are not reported from the browser yet. See the Jira ticket.
 - **`parseNoteDocument`.** It only runs in server actions, but its file is also imported by client components for `markdownManager`. Importing `report` there would add OpenTelemetry to the browser bundle, so it still logs to the console. Moving `parseNoteDocument` to a server-only file would fix this.
-- **Filtering and enriching data.** Screening records for sensitive data and adding fields will be done at a later stage.
 - **The Melding form and Admin.** Only the Back Office reports errors for now.

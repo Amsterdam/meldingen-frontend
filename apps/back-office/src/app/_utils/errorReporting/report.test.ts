@@ -68,12 +68,12 @@ describe('reporter', () => {
     it('emits a log record with the exception attributes of an Error', () => {
       const error = new TypeError('Invalid input')
 
-      reportError(error)
+      reportError(error, { message: 'Could not update melding' })
 
       const emittedLogs = getEmittedLogs()
 
       expect(emittedLogs).toHaveLength(1)
-      expect(emittedLogs[0].body).toBe('Invalid input')
+      expect(emittedLogs[0].body).toBe('Could not update melding')
       expect(emittedLogs[0].severityText).toBe('ERROR')
       expect(emittedLogs[0].attributes).toEqual({
         'exception.message': 'Invalid input',
@@ -83,22 +83,20 @@ describe('reporter', () => {
     })
 
     it('stringifies a value that is not an Error', () => {
-      reportError('Plain string error')
+      reportError('Plain string error', { message: 'Message' })
 
       const [logRecord] = getEmittedLogs()
 
-      expect(logRecord.body).toBe('Plain string error')
       expect(logRecord.attributes).toEqual({ 'exception.message': 'Plain string error' })
     })
 
     it('uses a fallback message for a value that cannot be converted to a string', () => {
       const valueWithoutPrototype = Object.create(null)
 
-      expect(() => reportError(valueWithoutPrototype)).not.toThrow()
+      expect(() => reportError(valueWithoutPrototype, { message: 'Message' })).not.toThrow()
 
       const [logRecord] = getEmittedLogs()
 
-      expect(logRecord.body).toBe('Thrown value could not be converted to a string')
       expect(logRecord.attributes).toEqual({
         'exception.message': 'Thrown value could not be converted to a string',
       })

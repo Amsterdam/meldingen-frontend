@@ -1,7 +1,7 @@
 // v8 ignore file
 import { registerOTel } from '@vercel/otel'
 
-import { createTokenRedactingSpanProcessor } from '@meldingen/utils'
+import { createMaskingSpanProcessor } from '@meldingen/telemetry'
 
 export const register = async () => {
   const { validateClientEnv, validateServerEnv } = await import('./env/validate')
@@ -11,6 +11,6 @@ export const register = async () => {
 
   registerOTel({
     serviceName: 'melding-form',
-    spanProcessors: [createTokenRedactingSpanProcessor(), 'auto'],
+    spanProcessors: [createMaskingSpanProcessor(), 'auto'],
   })
 }

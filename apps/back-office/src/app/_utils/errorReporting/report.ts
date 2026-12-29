@@ -1,6 +1,6 @@
-import type { LogAttributes } from '@opentelemetry/api-logs'
-
 import { logs, SeverityNumber } from '@opentelemetry/api-logs'
+
+import type { AllowedAttribute } from '@meldingen/telemetry'
 
 /**
  * Helpers to send a single OpenTelemetry log record to the OTel collector.
@@ -14,8 +14,11 @@ export type ReportSeverity = 'DEBUG' | 'ERROR' | 'FATAL' | 'INFO' | 'TRACE' | 'W
 
 const LOGGER_NAME = 'melding-back-office'
 
+// Limited to the telemetry allowlist, because any other attribute is masked before it is sent
+type ReportAttributes = Partial<Record<AllowedAttribute, boolean | number | string>>
+
 type ReportOptions = {
-  attributes?: LogAttributes
+  attributes?: ReportAttributes
   message: string
   severity?: ReportSeverity
 }
@@ -30,7 +33,7 @@ export const report = ({ attributes, message, severity = 'ERROR' }: ReportOption
 }
 
 // Attribute names follow the OpenTelemetry semantic conventions for exceptions
-const getExceptionAttributes = (error: unknown): LogAttributes => {
+const getExceptionAttributes = (error: unknown): ReportAttributes => {
   if (error instanceof Error) {
     return {
       'exception.message': error.message,
@@ -46,14 +49,10 @@ const getExceptionAttributes = (error: unknown): LogAttributes => {
   }
 }
 
-type ReportErrorOptions = Partial<ReportOptions>
-
-export const reportError = (error: unknown, { attributes, message, severity }: ReportErrorOptions = {}) => {
-  const exceptionAttributes = getExceptionAttributes(error)
-
+export const reportError = (error: unknown, { attributes, message, severity }: ReportOptions) => {
   report({
-    attributes: { ...attributes, ...exceptionAttributes },
-    message: message ?? String(exceptionAttributes['exception.message']),
+    attributes: { ...attributes, ...getExceptionAttributes(error) },
+    message,
     severity,
   })
 }
