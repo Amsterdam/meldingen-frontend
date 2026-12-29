@@ -20,7 +20,9 @@ const BACKEND_BASE_URL = 'http://localhost:8000'
 
 const createRequest = (params: Record<string, string>) => {
   const url = new URL('/back-office-entry', 'http://not-url-from-env-var.com')
+
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value))
+
   return new NextRequest(url)
 }
 
@@ -30,20 +32,22 @@ const requiredParams = {
 }
 
 describe('GET', () => {
-  let mockCookieStore: { delete: Mock; set: Mock }
+  let mockCookieStore: { delete: Mock; get: Mock; set: Mock }
 
   beforeEach(() => {
-    mockCookieStore = { delete: vi.fn(), set: vi.fn() }
+    mockCookieStore = { delete: vi.fn(), get: vi.fn(), set: vi.fn() }
     ;(cookies as Mock).mockReturnValue(mockCookieStore)
   })
 
   it('redirects to Home when id or token is missing', async () => {
     const { id: _id, ...params } = requiredParams
     const response = await GET(createRequest(params))
+
     expect(response.headers.get('location')).toBe(`${BASE_URL}/`)
 
     const { token: _token, ...params2 } = requiredParams
     const response2 = await GET(createRequest(params2))
+
     expect(response2.headers.get('location')).toBe(`${BASE_URL}/`)
   })
 
@@ -61,8 +65,38 @@ describe('GET', () => {
     expect(mockCookieStore.delete).toHaveBeenCalledWith(COOKIES.LAST_PANEL_PATH)
   })
 
+  it('deletes the ADDRESS cookie when it belongs to another melding', async () => {
+    mockCookieStore.get.mockReturnValue({ value: '456' })
+
+    await GET(createRequest(requiredParams))
+
+    expect(mockCookieStore.delete).toHaveBeenCalledWith(COOKIES.ADDRESS)
+  })
+
+  it('keeps the ADDRESS cookie when returning to the same melding', async () => {
+    mockCookieStore.get.mockReturnValue({ value: requiredParams.id })
+
+    await GET(createRequest(requiredParams))
+
+    expect(mockCookieStore.delete).not.toHaveBeenCalledWith(COOKIES.ADDRESS)
+  })
+
+  it('redirects to /cookie-storing when the melding has expired', async () => {
+    server.use(
+      http.get(`${BACKEND_BASE_URL}/form/classification/:id`, () => HttpResponse.json({ components: [] })),
+      http.put(`${BACKEND_BASE_URL}/melding/:id/answer_questions`, () =>
+        HttpResponse.json({ detail: 'Unauthorized' }, { status: 401 }),
+      ),
+    )
+
+    await expect(GET(createRequest({ ...requiredParams, classification_id: '42' }))).rejects.toMatchObject({
+      digest: expect.stringContaining(`/cookie-storing#${TOP_ANCHOR_ID}`),
+    })
+  })
+
   it('redirects to Home and logs error when an API error occurs', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
     server.use(
       http.get(`${BACKEND_BASE_URL}/form/classification/:id`, () => HttpResponse.json('API error', { status: 500 })),
     )

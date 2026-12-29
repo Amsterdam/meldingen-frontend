@@ -66,6 +66,26 @@ describe('Page', () => {
     })
   })
 
+  it('does not pass an expired melding to postPrimaryForm', async () => {
+    mockIdAndTokenCookies()
+
+    server.use(
+      http.get(ENDPOINTS.GET_MELDING_BY_MELDING_ID_MELDER, () => HttpResponse.json('Test error', { status: 401 })),
+    )
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    render(await Page())
+
+    capturedAction?.({}, new FormData())
+
+    const [extraArgs] = (actionsModule.postPrimaryForm as Mock).mock.calls[0]
+
+    expect(extraArgs).toEqual({ requiredErrorMessage: 'required-error-message-fallback' })
+
+    consoleSpy.mockRestore()
+  })
+
   it('passes a custom required error message when it is set', async () => {
     const primaryFormWithCustomErrorMessage = {
       components: [

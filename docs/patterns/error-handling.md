@@ -30,6 +30,10 @@ There are a few exceptions, which are detailed below.
     All we do is log the errors.
 - On page load for all pages except the first, we verify if the required session cookies (an `id` and `token`) are present.
   If they are absent, we redirect to the first page.
+- If the melding belonging to these cookies has expired (the back end returns a `401`, or a `404` once it is cleaned up), we redirect to `/cookie-storing`, both on page load and when performing an action.
+  An API client interceptor (`src/app/_utils/redirectWhenMeldingExpired.ts`) does this for server requests that send a melding token, so pages and actions do not have to check for it.
+  It does not apply to requests from the browser, such as uploading and deleting attachments.
+  The first page is an exception: on page load, it ignores the expired melding, so submitting the form creates a new one.
 - When performing an action, an error may occur.
   This can be a server error, or a 4XX or 5XX response from the back end.
   In such cases, we display the current page with an `ApiErrorAlert` at the top of the `main` container.
@@ -38,6 +42,7 @@ There are a few exceptions, which are detailed below.
 - A page only ever shows one alert at a time: either `ApiErrorAlert` or `InvalidFormAlert`, never both.
 - If session tokens are missing when executing an action, we redirect to `/cookie-storing`.
   From there, a user can start the form flow again.
+  Users who came from the Back Office go back to its `/melden` page instead.
   Directly redirecting to the first page would be too abrupt, hence the intermediate page.
 - When a user navigates to a path that does not exist, we show a `not-found` page.
 
@@ -82,6 +87,8 @@ There are a few exceptions, which are detailed below.
 - When performing an action, an error may occur.
   This can be a server error, or a 4XX or 5XX response from the back end.
   In such cases, we display the current page with an `ApiErrorAlert` at the top of the `main` container, the same pattern the Melding form uses for action errors.
+  - An exception to this is submitting `/melden` for an existing melding that has expired.
+    In that case, we create a new melding with the submitted answers.
 - Form validation is also done by the back end.
   If a user’s submission fails validation, we show an `InvalidFormAlert` with the field-level errors, following [the form validation documentation](./form-validation.md).
 - A page only ever shows one alert at a time: either `ApiErrorAlert` or `InvalidFormAlert`, never both.

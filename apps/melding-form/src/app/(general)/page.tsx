@@ -6,6 +6,7 @@ import { getMeldingByMeldingIdMelder } from '@meldingen/api-client'
 import { getStaticFormByType } from './_utils/getStaticFormByType'
 import { postPrimaryForm } from './actions'
 import { Home } from './Home'
+import { isMeldingExpired } from '~/app/_utils/isMeldingExpired'
 import { isTypeTextAreaComponent } from '~/app/_utils/isTypeTextAreaComponent'
 import { COOKIES } from '~/constants'
 
@@ -20,6 +21,8 @@ export default async () => {
     getStaticFormByType('primary'),
     isExistingMelding
       ? getMeldingByMeldingIdMelder({
+          // Don't redirect to /cookie-storing, because that page links back to this one
+          meta: { allowExpiredMelding: true },
           path: { melding_id: parseInt(meldingId, 10) },
           query: { token },
         })
@@ -45,7 +48,12 @@ export default async () => {
       }))
     : primaryFormComponents
 
-  const action = postPrimaryForm.bind(null, { existingId: meldingId, existingToken: token, requiredErrorMessage })
+  // Start a new melding if the existing one has expired
+  const existingMeldingArgs = isMeldingExpired(existingMelding?.response?.status, existingMelding?.error)
+    ? {}
+    : { existingId: meldingId, existingToken: token }
+
+  const action = postPrimaryForm.bind(null, { ...existingMeldingArgs, requiredErrorMessage })
 
   return <Home action={action} formComponents={formComponents} />
 }
