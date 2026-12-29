@@ -16,7 +16,15 @@ describe('maskUrlQueries', () => {
     ['a value with a nested URL', '/signin?callbackUrl=/a?limit=secret', '/signin?callbackUrl=[REDACTED]'],
     ['an empty part', '/melding?limit=10&', '/melding?limit=10&'],
     ['an address with an unencoded #', '/free?q=Dam#1,%20secret&limit=1', '/free?q=[REDACTED]#[REDACTED]'],
-    ['several URLs', 'from /a?x=secret to /b?y=secret now', 'from /a?x=[REDACTED] to /b?y=[REDACTED] now'],
+    [
+      'an address with an unencoded space',
+      '/free?q=Dam 1&token=secret&limit=1',
+      '/free?q=[REDACTED]&token=[REDACTED]&limit=1',
+    ],
+    ['an unencoded # and space', '/free?q=Dam#1, secret', '/free?q=[REDACTED]#[REDACTED]'],
+    ['several URLs', 'from /a?x=secret to /b?y=secret now', 'from /a?x=[REDACTED]'],
+    ['a URL after an allowed parameter', 'from /a?limit=1 to /b?y=secret', 'from /a?limit=[REDACTED]'],
+    ['URLs on separate lines', '/a?x=secret\n/b?y=secret', '/a?x=[REDACTED]\n/b?y=[REDACTED]'],
   ])('masks %s', (_, text, expected) => {
     expect(maskUrlQueries(text)).toBe(expected)
   })
@@ -85,6 +93,25 @@ describe('maskAttributes', () => {
       ].join('\n'),
     })
   })
+
+  it.each(['jan@example.com:10:5', '  at home, Dam 1:10:5'])(
+    'removes a line of the error message that looks like a frame: "%s"',
+    (line) => {
+      const message = `Invalid note:\n${line}`
+
+      expect(
+        maskAttributes({
+          'exception.message': message,
+          'exception.stacktrace': `SyntaxError: ${message}\n    at parseNote (/app/notes.js:10:5)`,
+          'exception.type': 'SyntaxError',
+        }),
+      ).toEqual({
+        'exception.message': '[REDACTED]',
+        'exception.stacktrace': '    at parseNote (/app/notes.js:10:5)',
+        'exception.type': 'SyntaxError',
+      })
+    },
+  )
 
   it('keeps only the frames of a Firefox or Safari stack trace', () => {
     const stackTrace =
