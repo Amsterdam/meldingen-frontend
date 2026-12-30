@@ -13,6 +13,7 @@ trigger:
       - libs/file-upload/**
       - libs/form-renderer/**
       - libs/markdown-to-html/**
+      - libs/telemetry/**
       - libs/ui/**
       - libs/utils/**
       - typings/**
@@ -43,6 +44,7 @@ pr:
       - libs/file-upload/**
       - libs/form-renderer/**
       - libs/markdown-to-html/**
+      - libs/telemetry/**
       - libs/ui/**
       - libs/utils/**
       - typings/**

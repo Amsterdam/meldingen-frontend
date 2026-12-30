@@ -20,6 +20,7 @@
     "@meldingen/form-renderer": "workspace:*",
     "@meldingen/map": "workspace:*",
     "@meldingen/markdown-to-html": "workspace:*",
+    "@meldingen/telemetry": "workspace:*",
     "@meldingen/ui": "workspace:*",
     "@meldingen/utils": "workspace:*",
     "@opentelemetry/api": "~1.10.0",

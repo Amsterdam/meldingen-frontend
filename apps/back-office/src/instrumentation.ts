@@ -4,7 +4,7 @@ import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-proto'
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs'
 import { registerOTel } from '@vercel/otel'
 
-import { createTokenRedactingSpanProcessor } from '@meldingen/utils'
+import { createMaskingLogRecordProcessor, createMaskingSpanProcessor } from '@meldingen/telemetry'
 
 import { reportError } from './app/_utils/errorReporting/report'
 
@@ -16,9 +16,13 @@ export const register = async () => {
   validateClientEnv()
 
   registerOTel({
-    logRecordProcessors: [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })],
+    // The masking processors come first, so nothing is exported unmasked
+    logRecordProcessors: [
+      createMaskingLogRecordProcessor(),
+      new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() }),
+    ],
     serviceName: 'melding-back-office',
-    spanProcessors: [createTokenRedactingSpanProcessor(), 'auto'],
+    spanProcessors: [createMaskingSpanProcessor(), 'auto'],
   })
 }
 
@@ -35,5 +39,6 @@ export const onRequestError: Instrumentation.onRequestError = (error, request, c
       'next.route_path': context.routePath,
       'next.route_type': context.routeType,
     },
+    message: 'Uncaught error on the server',
   })
 }

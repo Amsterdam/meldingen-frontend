@@ -8,6 +8,16 @@ vi.mock('@vercel/otel', () => ({
   registerOTel: vi.fn(),
 }))
 
+const { maskingLogRecordProcessor, maskingSpanProcessor } = vi.hoisted(() => ({
+  maskingLogRecordProcessor: { name: 'masking logs' },
+  maskingSpanProcessor: { name: 'masking spans' },
+}))
+
+vi.mock('@meldingen/telemetry', () => ({
+  createMaskingLogRecordProcessor: () => maskingLogRecordProcessor,
+  createMaskingSpanProcessor: () => maskingSpanProcessor,
+}))
+
 vi.mock('./app/_utils/errorReporting/report', () => ({
   reportError: vi.fn(),
 }))
@@ -19,13 +29,14 @@ vi.mock('./env/validate', () => ({
 }))
 
 describe('register', () => {
-  it('registers OTel with a batch log record processor', async () => {
+  it('registers OTel with the masking processors before the exporting ones', async () => {
     await register()
 
     expect(registerOTel).toHaveBeenCalledWith(
       expect.objectContaining({
-        logRecordProcessors: [expect.any(BatchLogRecordProcessor)],
+        logRecordProcessors: [maskingLogRecordProcessor, expect.any(BatchLogRecordProcessor)],
         serviceName: 'melding-back-office',
+        spanProcessors: [maskingSpanProcessor, 'auto'],
       }),
     )
   })
@@ -53,6 +64,7 @@ describe('onRequestError', () => {
         'next.route_path': '/melding/[meldingId]',
         'next.route_type': 'render',
       },
+      message: 'Uncaught error on the server',
     })
   })
 
@@ -70,6 +82,7 @@ describe('onRequestError', () => {
         'next.render_source': undefined,
         'next.route_type': 'route',
       }),
+      message: 'Uncaught error on the server',
     })
   })
 })

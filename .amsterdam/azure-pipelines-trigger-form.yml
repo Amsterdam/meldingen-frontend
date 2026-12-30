@@ -14,6 +14,7 @@ trigger:
       - libs/form-renderer/**
       - libs/map/**
       - libs/markdown-to-html/**
+      - libs/telemetry/**
       - libs/ui/**
       - libs/utils/**
       - typings/**
@@ -45,6 +46,7 @@ pr:
       - libs/form-renderer/**
       - libs/map/**
       - libs/markdown-to-html/**
+      - libs/telemetry/**
       - libs/ui/**
       - libs/utils/**
       - typings/**
