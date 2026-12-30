@@ -71,6 +71,12 @@ export const postPrimaryForm = async (
   // Delete it here in case a reclassification occurs.
   cookieStore.delete(COOKIES.LAST_PANEL_PATH)
 
+  // A new melding should not inherit the address or source of an earlier, expired melding.
+  if (!isExistingMelding) {
+    cookieStore.delete(COOKIES.ADDRESS)
+    cookieStore.delete(COOKIES.SOURCE)
+  }
+
   const result = await resolveClassificationRedirect(id, token, classification?.id)
 
   if (result.type === 'error') return { apiError: result.error, formData }

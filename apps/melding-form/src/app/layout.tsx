@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 
 import { client } from '@meldingen/api-client'
 
+import { redirectWhenMeldingExpired } from './_utils/redirectWhenMeldingExpired'
 import { ApiClientInitializer } from './ApiClientInitializer'
 import { serverEnv } from '~/env/server'
 
@@ -25,6 +26,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 client.setConfig({
   baseUrl: serverEnv.NEXT_INTERNAL_BACKEND_BASE_URL,
 })
+
+client.interceptors.error.use(redirectWhenMeldingExpired)
 
 const RootLayout = async ({ children }: PropsWithChildren) => {
   const locale = await getLocale()
