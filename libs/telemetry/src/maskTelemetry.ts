@@ -24,7 +24,7 @@ const maskQueryPart = (part: string) => {
  * A query runs until the end of the line, because its values can contain unencoded spaces.
  */
 export const maskUrlQueries = (text: string) =>
-  text.replace(/\?([^\s#][^\n#]*)(#.*)?/g, (_, query: string, fragment?: string) => {
+  text.replace(/\?((?!\s)[^\n#]*)(#.*)?/g, (_, query: string, fragment?: string) => {
     const maskedQuery = query.split('&').map(maskQueryPart).join('&')
 
     return fragment ? `?${maskedQuery}#${REDACTED}` : `?${maskedQuery}`

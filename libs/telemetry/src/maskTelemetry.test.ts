@@ -22,6 +22,7 @@ describe('maskUrlQueries', () => {
       '/free?q=[REDACTED]&token=[REDACTED]&limit=1',
     ],
     ['an unencoded # and space', '/free?q=Dam#1, secret', '/free?q=[REDACTED]#[REDACTED]'],
+    ['a fragment after an empty query', '/melding?#token=secret', '/melding?#[REDACTED]'],
     ['several URLs', 'from /a?x=secret to /b?y=secret now', 'from /a?x=[REDACTED]'],
     ['a URL after an allowed parameter', 'from /a?limit=1 to /b?y=secret', 'from /a?limit=[REDACTED]'],
     ['URLs on separate lines', '/a?x=secret\n/b?y=secret', '/a?x=[REDACTED]\n/b?y=[REDACTED]'],

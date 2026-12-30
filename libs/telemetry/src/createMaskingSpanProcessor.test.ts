@@ -87,6 +87,14 @@ describe('createMaskingSpanProcessor', () => {
     expect(events).toEqual([{ name: 'started', time: [0, 0] }])
   })
 
+  it('masks queries in event names', async () => {
+    const { events } = await exportSpan('render', (span) => {
+      span.addEvent('retry /melding?token=secret')
+    })
+
+    expect(events[0].name).toBe('retry /melding?token=[REDACTED]')
+  })
+
   it('masks the attributes of events and links', async () => {
     const { events, links } = await exportSpan('render', (span) => {
       span.addEvent('retry', { 'custom.value': 'secret' })

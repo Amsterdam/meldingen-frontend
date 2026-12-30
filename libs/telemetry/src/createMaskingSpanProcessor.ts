@@ -22,6 +22,10 @@ export const createMaskingSpanProcessor = (): SpanProcessor => ({
 
     span.updateName(maskUrlQueries(span.name))
 
+    for (const event of span.events) {
+      event.name = maskUrlQueries(event.name)
+    }
+
     for (const { attributes } of [span, ...span.events, ...span.links]) {
       if (attributes) Object.assign(attributes, maskAttributes(attributes))
     }
